@@ -52,3 +52,17 @@ def test_detects_mixed_symbol_and_currency() -> None:
 def test_is_deterministic() -> None:
     bars = [demo_bar(date(2000, 1, 3)), demo_bar(date(2000, 1, 20), volume=0)]
     assert check_daily_bars(bars) == check_daily_bars(list(bars))
+
+
+def test_issue_kinds_are_accepted_by_the_database() -> None:
+    """Every kind the checks emit must be allowed by data_quality_events.kind (migration 0015)."""
+    import re
+    from pathlib import Path
+
+    migration = (
+        Path(__file__).resolve().parents[3] / "supabase/migrations/20261201000015_data_quality.sql"
+    ).read_text()
+    block = re.search(r"data_quality_events_kind check \(kind in \((.*?)\)\)", migration, re.S)
+    assert block is not None
+    db_kinds = set(re.findall(r"'([a-z_]+)'", block.group(1)))
+    assert {k.value for k in IssueKind} <= db_kinds

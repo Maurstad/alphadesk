@@ -80,7 +80,9 @@ subset) and report real results. Never skip, disable or weaken a test to get gre
 
 - Python: `cd apps/quant-api && uv run pytest` (+ `ruff`, `mypy`).
 - Web: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`, `pnpm test:e2e` (after build).
-- Database: `bash scripts/test-migrations.sh` (throwaway local PostgreSQL, never remote).
+- Database: `bash scripts/test-migrations.sh` (throwaway local PostgreSQL, never remote). SQL
+  tests live in `supabase/tests/sql/`, one file per area; CI also runs them on a real local
+  Supabase stack plus `supabase/tests/integration/` (Auth + PostgREST).
 - Every financial calculation needs unit tests with hand-checked expected values, edge cases
   (missing data, zero/negative, single observation) and a determinism test.
 - After changing API schemas: `pnpm contracts:generate` and commit the result (a test enforces this).
@@ -118,7 +120,8 @@ subset) and report real results. Never skip, disable or weaken a test to get gre
   prices with `trade_date <= D`; fundamentals with `published_at` before the close of D (never
   `period_end`); index membership and corporate actions known at D.
 - Use the universe as it was on D, including companies that later delisted (no survivorship bias).
-- Signals computed at the close of D can be acted on no earlier than the next session (D+1).
+- Signals computed at the close of D can be acted on no earlier than the next **trading session**
+  of the exchange (from `exchange_trading_days`, not D+1 calendar day; see D-029).
   Backtests must model that delay and realistic costs.
 - Never tune parameters on a test period. Separate in-sample and out-of-sample periods and record
   both in `backtest_runs`.
@@ -143,7 +146,8 @@ subset) and report real results. Never skip, disable or weaken a test to get gre
 - Server-only web modules import `server-only`.
 - Every table has RLS enabled. Shared market data: read for `authenticated`, write only via
   `service_role`. User-owned data: owner-only policies (`auth.uid()`). Add an RLS test in
-  `supabase/tests/rls_test.sql` for every new table.
+  `supabase/tests/sql/99_rls.sql` for every new table (a catalog test also fails if any table
+  lacks RLS or anon has any privilege).
 - API errors never leak internals; use the shared error format in `app/core/errors.py`.
 - **No deployments, remote database changes, destructive migrations or paid subscriptions
   without the owner's explicit approval.** Never execute real trades or connect to a broker.
