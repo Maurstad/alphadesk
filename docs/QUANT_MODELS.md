@@ -15,13 +15,19 @@ Composite = 0.25 × Trend
 ```
 
 Defined in `apps/quant-api/app/scoring/weights.py`; tests enforce coverage of all six modules,
-positive weights and an exact sum of 1.
+non-negative weights and an exact sum of 1.
+
+**Owner-adjustable Fundamental Quality weight** (DECISION_LOG D-017): 0–50 % in whole percent,
+default 15 %. Other weights w_i become w_i × (1 − f) / 0.85, rounded half-even to 6 decimals,
+with the rounding residual added to Trend. Example f = 20 %: Trend 23.5294 %, Momentum
+23.5294 %, Relative Strength 18.8235 %, Volume 9.4118 %, Risk Quality 4.7059 %. Every stored
+composite score must record the weight it was computed with.
 
 Open design decisions (to settle when implementing, each recorded in DECISION_LOG):
 - Scale: each module returns 0–100; cross-sectional percentile vs absolute scoring.
 - Missing modules: composite is `NULL` if any module is `NULL`, or re-weighted over available
   modules with a recorded flag. Default proposal: `NULL` (no silent re-weighting).
-- Whether Fundamental Quality also acts as a separate eligibility gate (open product question).
+- Fundamental Quality is not a separate gate; the owner adjusts its weight instead (D-017).
 
 ## Module contract
 

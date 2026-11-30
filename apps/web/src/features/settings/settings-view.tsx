@@ -6,9 +6,13 @@ import { Panel } from "@/components/common/panel";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatCompact, formatPercent } from "@/lib/format";
+import type { PercentResult } from "@/lib/fundamental-weight";
+
+import { FundamentalWeightForm } from "./fundamental-weight-form";
 import { UNIVERSE_RULES as U } from "@/lib/universe";
 
 interface SettingsViewProps {
+  fundamental: PercentResult;
   health: HealthResponse | null;
   healthError: string | null;
   scoring: ScoringModelResponse | null;
@@ -24,7 +28,7 @@ function Row({ k, v }: { k: string; v: React.ReactNode }) {
   );
 }
 
-export function SettingsView({ health, healthError, scoring, supabaseConfigured }: SettingsViewProps) {
+export function SettingsView({ fundamental, health, healthError, scoring, supabaseConfigured }: SettingsViewProps) {
   return (
     <>
       <PageHeader title="Settings" description="System status, data sources and model configuration." />
@@ -91,6 +95,7 @@ export function SettingsView({ health, healthError, scoring, supabaseConfigured 
           </p>
         </Panel>
         <Panel title="Scoring model">
+          <FundamentalWeightForm percent={fundamental.percent} error={fundamental.error} />
           {scoring ? (
             <Table>
               <caption className="sr-only">Scoring model weights</caption>
@@ -105,7 +110,7 @@ export function SettingsView({ health, healthError, scoring, supabaseConfigured 
                 {scoring.modules.map((m) => (
                   <TableRow key={m.key}>
                     <TableCell className="text-muted">{m.label}</TableCell>
-                    <TableCell className="num text-right">{formatPercent(Number(m.weight), 0)}</TableCell>
+                    <TableCell className="num text-right">{formatPercent(Number(m.weight), 1)}</TableCell>
                     <TableCell>
                       <Badge>{m.status.replace("_", " ")}</Badge>
                     </TableCell>

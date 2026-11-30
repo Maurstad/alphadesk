@@ -125,6 +125,14 @@ export interface components {
         ScoreModuleKey: "trend" | "momentum" | "relative_strength" | "fundamental_quality" | "volume" | "risk_quality";
         /** ScoringModelResponse */
         ScoringModelResponse: {
+            /** Fundamental Weight */
+            fundamental_weight: string;
+            /** Fundamental Weight Default */
+            fundamental_weight_default: string;
+            /** Fundamental Weight Max */
+            fundamental_weight_max: string;
+            /** Fundamental Weight Min */
+            fundamental_weight_min: string;
             /** Model Version */
             model_version: string;
             /** Modules */
@@ -192,7 +200,10 @@ export interface operations {
     };
     scoring_model_v1_models_scoring_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Fundamental Quality weight as a fraction (0 to 0.50, step 0.01). */
+                fundamental_weight?: number | string;
+            };
             header?: never;
             path?: never;
             cookie?: never;

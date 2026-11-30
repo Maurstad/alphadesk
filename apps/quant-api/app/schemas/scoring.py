@@ -21,4 +21,8 @@ class ScoringModelResponse(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     model_version: str
+    fundamental_weight: Decimal
+    fundamental_weight_default: Decimal
+    fundamental_weight_min: Decimal
+    fundamental_weight_max: Decimal
     modules: list[ScoringModuleDefinition]

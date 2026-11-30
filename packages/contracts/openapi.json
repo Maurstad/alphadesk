@@ -164,6 +164,22 @@
       },
       "ScoringModelResponse": {
         "properties": {
+          "fundamental_weight": {
+            "title": "Fundamental Weight",
+            "type": "string"
+          },
+          "fundamental_weight_default": {
+            "title": "Fundamental Weight Default",
+            "type": "string"
+          },
+          "fundamental_weight_max": {
+            "title": "Fundamental Weight Max",
+            "type": "string"
+          },
+          "fundamental_weight_min": {
+            "title": "Fundamental Weight Min",
+            "type": "string"
+          },
           "model_version": {
             "title": "Model Version",
             "type": "string"
@@ -178,6 +194,10 @@
         },
         "required": [
           "model_version",
+          "fundamental_weight",
+          "fundamental_weight_default",
+          "fundamental_weight_min",
+          "fundamental_weight_max",
           "modules"
         ],
         "title": "ScoringModelResponse",
@@ -268,6 +288,29 @@
       "get": {
         "description": "Describe the composite scoring model. No scores are computed in Phase 1.",
         "operationId": "scoring_model_v1_models_scoring_get",
+        "parameters": [
+          {
+            "description": "Fundamental Quality weight as a fraction (0 to 0.50, step 0.01).",
+            "in": "query",
+            "name": "fundamental_weight",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 0.5,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "default": "0.15",
+              "description": "Fundamental Quality weight as a fraction (0 to 0.50, step 0.01).",
+              "title": "Fundamental Weight"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

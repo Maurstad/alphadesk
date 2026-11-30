@@ -58,3 +58,13 @@ test-only `auth` stand-in. Must also be verified on a real local Supabase stack.
 `npx skills add tradingview/lightweight-charts`. Installed as copies in `.claude/skills/`, pinned
 in `skills-lock.json` (upstream commit `cd3aba9`). Reviewed before commit: documentation and
 v5 API guidance only. Update with `npx skills update`, and review the diff before committing.
+
+## 2026-11-30 — Adjustable Fundamental Quality weight
+
+**D-017 The owner chooses the Fundamental Quality weight (default 15 %).** Owner's answer to
+open question D-005. Range 0–50 % in whole percent. The other five modules keep their relative
+proportions and are scaled by (1 − f) / 0.85 so the total stays exactly 100 % (rounded to six
+decimals, residual to Trend; see `composite_weights` in `app/scoring/weights.py`). 0 % switches
+fundamentals off. No separate fundamental gate. Phase 1 offers a preview on the Settings page
+and `GET /v1/models/scoring?fundamental_weight=`; saving the choice per user needs sign-in and a
+settings table (Phase 2). When scores are stored, the weight used must be recorded with them.

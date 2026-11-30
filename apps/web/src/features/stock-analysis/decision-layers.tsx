@@ -26,7 +26,7 @@ export function StockQualityPanel({ model }: { model: ScoringModelResponse | nul
             {model.modules.map((m) => (
               <TableRow key={m.key}>
                 <TableCell className="text-muted">{m.label}</TableCell>
-                <TableCell className="num text-right text-muted">{formatPercent(Number(m.weight), 0)}</TableCell>
+                <TableCell className="num text-right text-muted">{formatPercent(Number(m.weight), 1)}</TableCell>
                 <TableCell className="num text-right text-faint">{MISSING}</TableCell>
               </TableRow>
             ))}

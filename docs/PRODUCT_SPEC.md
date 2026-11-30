@@ -36,7 +36,8 @@ quantitative models.
 ## Scoring model (target)
 
 Composite = 0.25 Trend + 0.25 Momentum + 0.20 Relative Strength + 0.15 Fundamental Quality +
-0.10 Volume + 0.05 Risk Quality. Module definitions: `QUANT_MODELS.md` (not implemented in Phase 1).
+0.10 Volume + 0.05 Risk Quality. The Fundamental Quality weight is owner-adjustable (0–50 %,
+default 15 %); the other weights scale proportionally. Module definitions: `QUANT_MODELS.md` (not implemented in Phase 1).
 
 ## Navigation
 
@@ -66,8 +67,8 @@ third parties; displaying provider data to other users (licensing).
 
 ## Open product questions
 
-1. Should fundamental quality remain a separate gate (as in the owner's earlier Oslo Børs app)
-   in addition to its 15 % composite weight? Phase 1 follows the specification (15 % only).
+1. ~~Fundamental quality as a separate gate?~~ Decided: no gate; the owner can set its weight
+   (0–50 %, default 15 %), see DECISION_LOG D-017.
 2. Data provider choice and budget (before Phase 2).
 3. Risk policy values (risk per trade, max position weight, sector caps, drawdown rules).
 4. Hosting and accounts.

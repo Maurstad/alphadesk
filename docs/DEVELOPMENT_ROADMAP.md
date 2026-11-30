@@ -17,6 +17,7 @@ documentation and tests. **No market data, scores or signals.**
 4. Exchange calendars; corporate-action handling and adjusted series.
 5. Universe filter (market cap and liquidity in USD) with `universe_snapshots`.
 6. Connect a local or cloud Supabase project (with approval) and sign-in for the owner.
+7. Save the owner's settings (e.g. Fundamental Quality weight) in a `user_settings` table with RLS.
 
 ## Phase 3 — Scoring modules
 

@@ -33,3 +33,19 @@ test("invalid symbol in URL returns 404", async ({ page }) => {
   const response = await page.goto("/stocks/%3Cscript%3E");
   expect(response?.status()).toBe(404);
 });
+
+test("fundamental weight can be chosen on Settings (default 15%)", async ({ page }) => {
+  await page.goto("/settings");
+  const input = page.getByRole("spinbutton", { name: "Fundamental Quality weight" });
+  await expect(input).toHaveValue("15");
+  await input.fill("20");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(page).toHaveURL(/\/settings\?fq=20$/);
+  await expect(input).toHaveValue("20");
+  await page.getByRole("link", { name: "Reset to 15%" }).click();
+  await expect(input).toHaveValue("15");
+
+  await page.goto("/settings?fq=70");
+  await expect(page.getByText(/Maximum is 50%/)).toBeVisible();
+  await expect(input).toHaveValue("15");
+});

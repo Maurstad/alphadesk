@@ -22,4 +22,9 @@ async function getJson<T>(path: string, timeoutMs = 2500): Promise<ApiResult<T>>
 }
 
 export const getApiHealth = () => getJson<HealthResponse>("/health");
-export const getScoringModel = () => getJson<ScoringModelResponse>("/v1/models/scoring");
+export const getScoringModel = (fundamentalWeight?: string) =>
+  getJson<ScoringModelResponse>(
+    fundamentalWeight
+      ? `/v1/models/scoring?fundamental_weight=${encodeURIComponent(fundamentalWeight)}`
+      : "/v1/models/scoring",
+  );

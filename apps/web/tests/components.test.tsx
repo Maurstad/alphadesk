@@ -73,12 +73,16 @@ describe("Stock analysis", () => {
       <StockQualityPanel
         model={{
           model_version: "composite-v0-spec",
+          fundamental_weight: "0.15",
+          fundamental_weight_default: "0.15",
+          fundamental_weight_min: "0",
+          fundamental_weight_max: "0.50",
           modules: [{ key: "trend", label: "Trend", weight: "0.25", status: "not_implemented" }],
         }}
       />,
     );
     expect(screen.getByText("Trend")).toBeInTheDocument();
-    expect(screen.getAllByText("25%").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("25.0%").length).toBeGreaterThan(0);
     expect(screen.getAllByText("—").length).toBe(2);
   });
 });
