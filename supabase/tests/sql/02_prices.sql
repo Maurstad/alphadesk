@@ -131,14 +131,73 @@ select tests.ok((select count(*) from public.corporate_actions where ex_date = '
                 and (select count(*) from public.corporate_actions where ex_date = '2000-03-01' and is_current) = 1,
   'corporate action correction keeps both revisions');
 
--- Trading calendar.
-insert into public.exchange_trading_days (exchange_id, trade_date, is_open, source, fetched_at)
-select id, '2000-01-03', true, 'manual', now() from public.exchanges where mic = 'XNYS';
-select tests.throws($$ insert into public.exchange_trading_days (exchange_id, trade_date, is_open, source, fetched_at)
-  select id, '2000-01-03', false, 'manual', now() from public.exchanges where mic = 'XNYS' $$, '23505',
+-- Trading calendar (fixture week 2000-01-03..10 is loaded in _fixtures.sql).
+select tests.throws($$ insert into public.exchange_trading_days (exchange_id, trade_date, is_open, session_close_at, source, fetched_at)
+  select id, '2000-01-03', true, '2000-01-03T21:00:00Z', 'manual', now() from public.exchanges where mic = 'XNYS' $$, '23505',
   'duplicate calendar day is rejected');
 select tests.throws($$ insert into public.exchange_trading_days (exchange_id, trade_date, is_open, is_early_close, source, fetched_at)
-  select id, '2000-01-08', false, true, 'manual', now() from public.exchanges where mic = 'XNYS' $$, '23514',
+  select id, '2000-01-15', false, true, 'manual', now() from public.exchanges where mic = 'XNYS' $$, '23514',
   'closed day cannot have an early close');
+select tests.throws($$ insert into public.exchange_trading_days (exchange_id, trade_date, is_open, source, fetched_at)
+  select id, '2000-01-17', true, 'manual', now() from public.exchanges where mic = 'XNYS' $$, '23514',
+  'open session without a close time is rejected (0018)');
+
+-- Price availability vs the exchange session close (0018).
+select tests.throws($$ insert into public.daily_prices (instrument_id, listing_id, trade_date, open, high, low, close, volume,
+  currency, quote_unit, source, fetched_at, available_at)
+  values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000001f1', '2000-01-04', 10, 10, 10, 10, 1,
+          'USD', 'USD', 'manual', '2000-01-04T22:00:00Z', '2000-01-04T20:59:59Z') $$, '23514',
+  'NYSE price available before the 21:00Z close is rejected (passes the old midnight-UTC check)');
+select tests.throws($$ insert into public.daily_prices (instrument_id, listing_id, trade_date, open, high, low, close, volume,
+  currency, quote_unit, source, fetched_at, available_at)
+  values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000001f1', '2000-01-04', 10, 10, 10, 10, 1,
+          'USD', 'USD', 'manual', '2000-01-04T22:00:00Z', '2000-01-04T16:45:00Z') $$, '23514',
+  'NYSE price available at London close time is rejected (timezone matters)');
+insert into public.daily_prices (instrument_id, listing_id, trade_date, open, high, low, close, volume,
+  currency, quote_unit, source, fetched_at, available_at)
+values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000001f1', '2000-01-04', 10, 10, 10, 10, 1,
+        'USD', 'USD', 'manual', '2000-01-04T22:00:00Z', '2000-01-04T21:00:00Z');
+select tests.ok(true, 'NYSE price available exactly at the session close is accepted');
+insert into public.daily_prices (instrument_id, listing_id, trade_date, open, high, low, close, volume,
+  currency, quote_unit, source, fetched_at, available_at)
+values ('00000000-0000-0000-0000-0000000000f3', '00000000-0000-0000-0000-0000000001f3', '2000-01-05', 1000, 1000, 1000, 1000, 1,
+        'GBP', 'GBX', 'manual', '2000-01-05T17:00:00Z', '2000-01-05T16:30:00Z');
+select tests.ok(true, 'LSE price available at the 16:30Z London close is accepted');
+select tests.throws($$ insert into public.daily_prices (instrument_id, listing_id, trade_date, open, high, low, close, volume,
+  currency, quote_unit, source, fetched_at, available_at)
+  values ('00000000-0000-0000-0000-0000000000f3', '00000000-0000-0000-0000-0000000001f3', '2000-01-06', 1000, 1000, 1000, 1000, 1,
+          'GBP', 'GBX', 'manual', '2000-01-06T17:00:00Z', '2000-01-06T16:29:59Z') $$, '23514',
+  'LSE price available before the London close is rejected');
+insert into public.daily_prices (instrument_id, listing_id, trade_date, open, high, low, close, volume,
+  currency, quote_unit, source, fetched_at, available_at)
+values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000001f1', '2000-01-07', 10, 10, 10, 10, 1,
+        'USD', 'USD', 'manual', '2000-01-07T19:00:00Z', '2000-01-07T18:00:00Z');
+select tests.ok(true, 'early-close session: price available at the early close is accepted');
+select tests.throws($$ insert into public.daily_prices (instrument_id, listing_id, trade_date, open, high, low, close, volume,
+  currency, quote_unit, source, fetched_at, available_at)
+  values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000001f1', '2000-01-08', 10, 10, 10, 10, 1,
+          'USD', 'USD', 'manual', now(), now()) $$, '23514', 'price on a closed day (Saturday) is rejected');
+select tests.throws($$ insert into public.daily_prices (instrument_id, listing_id, trade_date, open, high, low, close, volume,
+  currency, quote_unit, source, fetched_at, available_at)
+  values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000001f1', '2000-02-01', 10, 10, 10, 10, 1,
+          'USD', 'USD', 'manual', now(), now()) $$, '23514', 'price without a calendar entry is rejected (cannot be verified)');
+select tests.throws($$ insert into public.daily_prices (instrument_id, listing_id, trade_date, open, high, low, close, volume,
+  currency, quote_unit, source, fetched_at, available_at, revision, supersedes_id, correction_reason)
+  values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000001f1', '2000-01-04', 11, 11, 11, 11, 1,
+          'USD', 'USD', 'manual', '2000-01-04T20:00:00Z', '2000-01-04T20:00:00Z', 2,
+          (select id from public.daily_prices where trade_date = '2000-01-04' and listing_id = '00000000-0000-0000-0000-0000000001f1'),
+          'Test: early correction') $$, '23514', 'a correction is also bound by the session close');
+
+-- Execution lag in trading sessions (0018).
+select tests.ok(public.nth_trading_session_after((select id from public.exchanges where mic = 'XNYS'), '2000-01-07', 1) = '2000-01-10',
+  'Friday-close signal with lag 1 executes Monday, not Saturday or Sunday');
+select tests.ok(public.nth_trading_session_after((select id from public.exchanges where mic = 'XNYS'), '2000-01-03', 1) = '2000-01-04',
+  'Monday-close signal with lag 1 executes Tuesday');
+select tests.ok(public.nth_trading_session_after((select id from public.exchanges where mic = 'XNYS'), '2000-01-06', 2) = '2000-01-10',
+  'lag 2 from Thursday skips the weekend');
+select tests.ok(public.nth_trading_session_after((select id from public.exchanges where mic = 'XNYS'), '2000-01-10', 1) is null,
+  'beyond the loaded calendar the session is unknown (NULL, never guessed)');
+select tests.throws($$ select public.nth_trading_session_after((select id from public.exchanges where mic = 'XNYS'), '2000-01-03', 0) $$,
+  '22023', 'lag below one session is rejected');
 
 rollback;
