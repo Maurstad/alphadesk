@@ -1,29 +1,55 @@
-# Data provider test plan (Phase 3A)
+# Data source test plan (Phase 3A, free sources only)
 
-Status: **plan only.** Nothing here has been run. Running it needs the owner's approval because it
-requires provider accounts (see [Cost and approval](#cost-and-approval)). No API keys are stored in
-the repository; test runs read keys from server-side environment variables only.
+Status: **plan only.** Nothing here has been run. Running it is Phase 3B and needs the owner's
+approval. Every source in this plan is free (D-030): no account that needs payment, no trial, no
+API key from a paid service. No key or secret is stored in the repository.
 
 Goal: replace the unverified cells in [`DATA_PROVIDER_EVALUATION.md`](DATA_PROVIDER_EVALUATION.md)
-with measured results, on the same 100 instruments for every provider, before a provider is chosen.
+with measured results on the same 100 instruments, and report **per market** how much AlphaDesk
+can actually cover with free data. Insufficient coverage is documented, never hidden, and no
+market is dropped without the owner's approval.
 
 ## Principles
 
-- Same universe, same date window, same checks for each provider.
-- Raw responses are saved unchanged (file per request, with URL without the key, HTTP status,
-  `fetched_at`, SHA-256 of the body) in a local, git-ignored evaluation folder. Nothing is written
-  to Supabase and nothing is committed to the repository (licences forbid redistribution).
+- **Licence gate first (check G0).** A source is queried automatically only if its terms allow
+  automated retrieval, or the owner has given a written decision for that source. Today that
+  means: SEC EDGAR, Norges Bank and filings.xbrl.org may run; **Yahoo/yfinance and Stooq may
+  not** until the decision in the recommendation is made. AlphaDesk never circumvents rate limits,
+  robots rules, CAPTCHAs or blocks. A manual check (the owner downloads a file in a browser) is
+  allowed only where the source's terms allow it.
+- Same universe, same date window and same checks for each source of the same data type.
+- Raw responses are saved unchanged (one file per request: URL, HTTP status, `fetched_at`,
+  SHA-256 of the body) in a local, git-ignored evaluation folder. Nothing is written to Supabase
+  and no market data is committed to the repository.
 - Results are recorded as counts and pass/fail per check, not as copied market data.
-- A provider is not chosen on documentation alone: every **blocking** check below must pass.
-- Tests that run twice (correction detection) use the same requests about 7 and 30 days apart.
+- Every timestamp is classified with an availability precision (`exact_timestamp`, `date_only`,
+  `first_observed`, `reconstructed`, `unknown`; defined in the recommendation). A date is never
+  turned into an invented exact time.
+- Tests that detect corrections run the same requests about 7 and 30 days apart.
+
+## Sources under test
+
+| Data type | Source | Automated test allowed now? |
+| --- | --- | --- |
+| Daily prices, dividends, splits | Yahoo via yfinance | **No**: ToS forbid automated collection without permission (decision pending) |
+| Daily prices (control) | Stooq | **No** automated; manual browser download only if Stooq's terms allow it |
+| Daily prices (control) | Official exchange web pages | Manual sample only |
+| US fundamentals | SEC EDGAR | Yes (≤ 10 requests/s, identifying User-Agent) |
+| European fundamentals | filings.xbrl.org | Yes (terms: no restrictions); low request rate |
+| UK fundamentals and announcement times | FCA NSM | Manual search/CSV export (no API); automation only after reading the Acceptable Use Policy |
+| European announcement times | National OAMs, exchange news, company IR | Manual sample until each site's terms are read |
+| FX | Norges Bank | Yes (NLOD 2.0, no authentication) |
+| FX (cross-check) | ECB | After its reuse terms are read |
+| Calendars | Official exchange holiday notices | Manual entry with source reference |
 
 ## Test universe (100 instruments)
 
 Identifiers below are tickers on the primary exchange plus the reason each was chosen. Corporate
-events listed are **what the test expects to find**; the provider must confirm them, and any
+events listed are **what the test expects to find**; the source must confirm them, and any
 mismatch is investigated against an official source (exchange notice, company filing). Delisted
-names test survivorship coverage. Provider symbol formats (e.g. `VOD.LSE` vs `VOD.L`) are mapped
-in the adapter, not here.
+names test survivorship coverage. Source symbol formats (e.g. `VOD.L` on Yahoo, `VOD.UK` on
+Stooq) are mapped in the adapter, not here. The universe stays at 50 US, 20 UK, 15 Nordic and 15
+other European instruments, including delisted ones.
 
 ### United States: 50 (40 active, 10 delisted)
 
@@ -148,40 +174,60 @@ in the adapter, not here.
 Event dates above are the expected facts to verify, not data AlphaDesk stores. If a provider and an
 official source disagree, the official source wins and the provider gets a failed check.
 
+
+Event dates above are the expected facts to verify, not data AlphaDesk stores. If a source and an
+official source disagree, the official source wins and the tested source gets a failed check.
+
+Note on Switzerland (#93–95, #99): Switzerland is outside the EU and ESEF. No free structured
+fundamentals source was found; these rows measure how Fundamental Quality behaves with missing
+data.
+
 ## Test window
 
 - Prices and corporate actions: 2005-01-01 to the test date (covers LEH 2008, the financial crisis
   and all listed splits).
-- Fundamentals: fiscal years 2015 to latest.
+- Fundamentals: US fiscal years 2010 to latest (XBRL era); Europe from the first ESEF/UKSEF year
+  (financial year 2020/2021) to latest.
 - FX: 2005-01-01 to the test date, all pairs needed for NOK: USD, EUR, GBP, SEK, DKK, CHF.
 
 ## Checks
 
-Severity: **B** = blocking (provider is rejected for that data type if it fails), **M** = major
+Severity: **B** = blocking (the source is rejected for that data type if it fails), **M** = major
 (counted in the score), **I** = informational.
+
+### G0. Licence gate (before any automated request)
+
+| ID | Check | Sev |
+| --- | --- | --- |
+| G0.1 | Terms read and quoted: automated retrieval allowed? | B |
+| G0.2 | Terms read and quoted: private, permanent local storage allowed? | B |
+| G0.3 | If either is unclear: written permission from the source, or a recorded owner decision, before any automated test | B |
+| G0.4 | No step requires payment, a trial, or a paid account | B |
 
 ### A. Coverage and identity
 
 | ID | Check | Sev |
 | --- | --- | --- |
-| A1 | Each of the 100 instruments resolves to a symbol; count found / 100 per region | B (≥ 95 % active, ≥ 70 % delisted per region) |
+| A1 | Each of the 100 instruments resolves to a symbol; count found per market | B (≥ 95 % active, ≥ 70 % delisted per market) |
 | A2 | Delisted instruments have history up to the delisting date (last bar within 5 trading days of the official date) | B |
-| A3 | ISIN returned and correct for active instruments | M |
+| A3 | Symbol maps to the right company: name, exchange and currency match the official listing; ISIN where the source gives one | B |
 | A4 | Ticker changes (META, SHEL, TTE) resolve to one continuous history or are linkable | M |
 | A5 | Two listings of one company (GOOGL/GOOG, AZN London/US, ASML Amsterdam/US, LIN Frankfurt/NYSE) are distinguishable | M |
+| A6 | US: ticker → CIK mapping (SEC `company_tickers.json`) for all active US names; delisted names via EDGAR company search | M |
 
 ### B. Prices
 
 | ID | Check | Sev |
 | --- | --- | --- |
-| B1 | Raw OHLCV available (not split- or dividend-adjusted) | B |
-| B2 | OHLC consistency: low ≤ open, close ≤ high; no zero/negative prices | B (< 0.1 % violating bars) |
-| B3 | Missing trading days vs the exchange calendar (Norges Bank/exchange holiday lists for sample years) | M |
+| B1 | Unadjusted OHLCV obtainable: either delivered raw, or split-adjusted plus a complete split list so raw can be reconstructed (flagged `reconstructed`) | B |
+| B2 | OHLC consistency: low ≤ open, close ≤ high; no zero or negative prices | B (< 0.1 % violating bars) |
+| B3 | Missing trading days vs the exchange calendar (F1) | M |
 | B4 | Duplicate dates | B (0) |
-| B5 | London prices: unit explicitly GBX (or documented), no silent switches to GBP inside a series | B |
-| B6 | Raw close on 20 random (instrument, date) pairs matches an official exchange close within 0.5 % | M |
-| B7 | Provider-adjusted close reproduced from raw prices + provider corporate actions within 0.1 % | M |
-| B8 | Publication delay after close for 5 sample days per region (fetched minutes after `session_close_at`) | I |
+| B5 | London prices: unit consistently GBX, no silent switch to GBP inside a series (100x jumps) | B |
+| B6 | Close on 20 random (instrument, date) pairs per market matches an official exchange close (manual sample) within 0.5 % | M |
+| B7 | Reconstructed raw history: reverse-applying the split list reproduces the known pre-split price levels for AAPL, NVDA, TSLA, GE, NOVO-B, ATCO-A | B |
+| B8 | Volume: same order of magnitude as the official exchange volume on the B6 sample; note if primary-exchange only | M |
+| B9 | Time of availability after close for 5 sample days per market (first time the bar appears vs `session_close_at`) | I |
 
 ### C. Corporate actions
 
@@ -189,69 +235,96 @@ Severity: **B** = blocking (provider is rejected for that data type if it fails)
 | --- | --- | --- |
 | C1 | Every split listed in the universe table is present with correct ratio and ex-date | B |
 | C2 | Dividends: ex-date and unadjusted amount present; currency stated (GBP vs GBX for London) | B |
-| C3 | Declaration date present (% of dividends, per region) — needed for `corporate_actions.available_at` | M |
+| C3 | Announcement (declaration) date available from any free source, per market (% of dividends) | M |
 | C4 | Spin-offs (GE, MMM, PFE, MRK, IBM, GSK, NOVN, SIE) represented in a way that allows adjustment | M |
 | C5 | Reverse split (GE 2021) and share consolidation (GSK 2022) handled | M |
+| C6 | Disagreements with exchange notices or company reports, per market | M |
 
 ### D. Fundamentals and point in time
 
 | ID | Check | Sev |
 | --- | --- | --- |
-| D1 | Annual and quarterly (or semi-annual for Europe) statements present 2015–latest | B |
-| D2 | A publication timestamp exists per period (filing/acceptance date) | B |
-| D3 | US: provider's filing date equals SEC EDGAR filing date (all 40 active US names, last 8 quarters) | B for US PIT use |
-| D4 | Europe: filing date vs the company's actual report publication date (press release) for 20 sampled reports | M; if mostly equal to period end → reject as PIT source |
-| D5 | Restatement test: 5 companies with known restatements (selected from SEC 8-K Item 4.02 filings); does the provider keep the original value? | B for PIT claims |
+| D1 | US: annual and quarterly facts present in EDGAR companyfacts for all 40 active and 10 delisted US names | B |
+| D2 | US: acceptance time per filing (submissions), including the 17:30 ET next-day dissemination rule | B |
+| D3 | Europe: ESEF/UKSEF annual report found on filings.xbrl.org or the NSM, per market (count per year) | M (coverage measured, not a pass/fail on the market) |
+| D4 | Europe: for 20 sampled reports, the official announcement time (OAM, exchange news, company IR) vs the dates in the XBRL index; classify each as `exact_timestamp`, `date_only`, `reconstructed` or `unknown` | B for any PIT claim |
+| D5 | Restatement test: 5 US companies with known restatements (SEC 8-K Item 4.02); does companyfacts keep the original value with its own filing? | B for US PIT claims |
 | D6 | Reported currency vs trading currency (HSBA USD, EQNR USD, BP USD) stated correctly | B |
-| D7 | Stability: re-fetch after ~30 days; count changed historical values with no new filing | M |
+| D7 | Stability: re-fetch after ~30 days; count changed historical values without a new filing | M |
+| D8 | Swiss and other non-ESEF companies: confirm no structured free source; record as missing | I |
+| D9 | Shares outstanding (for market cap): US from filings with filing date; Europe from annual reports | M |
 
 ### E. FX
 
 | ID | Check | Sev |
 | --- | --- | --- |
-| E1 | Norges Bank: daily rates for USD, EUR, GBP, SEK, DKK, CHF vs NOK, 2005–today; API format and terms | B |
-| E2 | ECB: EUR reference rates for the same currencies | M |
-| E3 | Provider FX vs Norges Bank on 50 random dates: difference distribution (expected small, different fixing times) | I |
+| E1 | Norges Bank: daily rates for USD, EUR, GBP, SEK, DKK, CHF vs NOK, 2005–today; unit multiplier (per 1 or per 100) read from the response | B |
+| E2 | Norges Bank: publication time observed on 10 business days (first fetch time the new rate appears) | M |
+| E3 | ECB (after its terms are read): EUR reference rates; cross rates vs Norges Bank on 50 random dates (differences reported, not repaired) | I |
 | E4 | GBX never appears as an FX currency; conversion GBX → GBP is ÷100 | B |
+| E5 | Missing days (Norwegian holidays, Christmas Eve) produce no rate, not a carried-forward value | B |
 
 ### F. Calendars
 
 | ID | Check | Sev |
 | --- | --- | --- |
-| F1 | Trading days and holidays for XNYS, XNAS, XLON, XOSL, XSTO, XCSE, XHEL, XETR, XPAR, XAMS, XSWX, XMIL, XMAD | B |
+| F1 | Trading days and holidays for XNYS, XNAS, XLON, XOSL, XSTO, XCSE, XHEL, XETR, XPAR, XAMS, XSWX, XMIL, XMAD, each row with an official source reference | B |
 | F2 | Session close times including early closes (e.g. US day after Thanksgiving, London Christmas Eve) | B |
 
-### G. Operations and licence
+### G. Operations
 
 | ID | Check | Sev |
 | --- | --- | --- |
-| G1 | Error handling: HTTP status for bad symbol, rate limit (429) behaviour, retry-after | M |
-| G2 | Full daily refresh for 100 instruments: calls used, duration, failures | M |
-| G3 | Written confirmation from the provider that private local storage of all fetched data is allowed for one non-professional user | B |
-| G4 | Cost for the full US + Europe universe (≈ 2,000–3,000 instruments) within the plan's limits | M |
+| G1 | Error handling: HTTP status for bad symbol, rate limit behaviour (429, retry-after), block pages | M |
+| G2 | Full daily refresh for the 100 instruments: requests used, duration, failures, all within the source's published limits | M |
+| G3 | Breakage history: how often the access method changed in the last 12 months (yfinance release notes, source notices) | I |
+
+## Coverage report per market
+
+The results are reported in this form, one row per market (US, UK, Norway, Sweden, Denmark,
+Finland, Germany, France, Netherlands, Switzerland, Italy, Spain), so weak markets are visible:
+
+| Metric | How it is measured |
+| --- | --- |
+| Instruments found | A1: found / tested, active and delisted separately |
+| Valid daily prices | Instruments passing B2, B4, B5 |
+| History depth | First and last date per instrument; median years |
+| Missing trading days | B3: % of calendar sessions without a bar |
+| Splits and dividends | C1, C2: % of expected events found and correct |
+| Delisted coverage | A2: % of delisted names with history to the delisting date |
+| Fundamentals | D1/D3: % of instruments with at least one annual report per year in the window |
+| PIT quality | Share of fundamental rows per precision class (`exact_timestamp`, `date_only`, `first_observed`, `reconstructed`, `unknown`) |
+| FX | E1: currency of the market available from Norges Bank for every session |
+| Symbol / company mapping | A3: % mapped to the right company without manual correction |
+
+A market is labelled **usable**, **limited** (usable with data-quality flags) or **insufficient**
+(not used for ranking until improved). Thresholds: usable needs ≥ 95 % valid prices for active
+names, ≥ 70 % delisted coverage and calendar coverage F1 = pass; limited needs ≥ 80 % valid
+prices; below that is insufficient. Fundamentals coverage is reported separately and does not by
+itself make a market insufficient; it sets the Fundamental Quality flags instead. Labelling a
+market insufficient does not remove it; removal needs the owner's approval.
 
 ## Scoring
 
-Each provider and data type (prices, corporate actions, fundamentals, FX, calendars) gets: blocking
-checks passed (all required) and a major-check pass rate. Results go into a results table appended
-to the evaluation document, with the date and plan used. A data type may come from different
-sources (e.g. FX from Norges Bank, US fundamentals from SEC EDGAR).
+Each source and data type gets: G0 result, blocking checks passed (all required) and a
+major-check pass rate. Results go into a results table appended to the evaluation document, with
+the date and library or API version used.
 
 ## Cost and approval
 
 | Step | Cost | Needs approval |
 | --- | --- | --- |
-| Free sources (SEC EDGAR, Norges Bank, ECB) | free | yes (network access only, no account) |
-| EODHD free/`demo` key | free, 20 calls/day: enough for a smoke test only | yes |
-| EODHD one month All-in-One | $99.99, non-refundable | **yes** |
-| FMP one month Ultimate (only if G3 is resolved first) | $139 | **yes** |
+| SEC EDGAR, Norges Bank, filings.xbrl.org (automated, within published limits) | 0 NOK | yes (Phase 3B start) |
+| ECB, FCA NSM automation, OAMs | 0 NOK | yes, after their terms are read |
+| Manual samples (exchange pages, NSM search, company IR, Stooq browser download if terms allow) | 0 NOK | yes |
+| Yahoo via yfinance | 0 NOK | **owner decision on the licence question first** |
 
-Proposed order: free sources and EODHD free key first; then one paid month of the leading
-candidate; the second provider only if the first fails a blocking check.
+No step in this plan costs money. Any step that would require payment, a trial or a paid account
+is out of scope (D-030).
 
 ## How results will be produced (later, after approval)
 
-An evaluation script (Python, under `apps/quant-api/evaluation/`, not imported by application code)
-that reads keys from environment variables, saves raw responses locally (git-ignored), runs the
-checks above and writes a results summary (counts and pass/fail only). It will be written in Phase
-3B, not now, per the rule "no application code in Phase 3A".
+An evaluation script (Python, under `apps/quant-api/evaluation/`, not imported by application
+code) that respects each source's published limits, saves raw responses locally (git-ignored),
+runs the checks above and writes a results summary (counts and pass/fail only). It will be written
+in Phase 3B, not now ("no application code in Phase 3A").

@@ -1,253 +1,341 @@
-# Data provider evaluation (Phase 3A)
+# Data source evaluation (Phase 3A, free sources only)
 
-Status: **research only.** No account was created, no API key used, no paid service contacted and
-no data downloaded. Every statement below comes from the provider's public pages on
-**2026-11-30** (links in each section and in [Sources](#sources)). Where a page did not answer a
-question, the cell says **unverified** and the question is in
-[Unresolved questions](#unresolved-questions) or the test plan. Nothing here is assumed from
-memory or marketing summaries. Prices are personal-plan list prices in USD and change often.
+Status: **research only.** No account was created, no API key used, no data downloaded and no
+automated request sent to any data source. Statements come from public pages read on
+**2026-11-30** (links in [Sources](#sources)). Each finding is marked as one of:
+
+- **Verified**: stated on the source's own page (official documentation or terms), quoted or
+  closely paraphrased.
+- **Assessment**: AlphaDesk's own judgement or a third-party description. Not a fact until tested.
+- **Unresolved**: the pages read do not answer it. Listed in [Unresolved questions](#unresolved-questions)
+  and in the test plan.
 
 Companion documents: [`DATA_PROVIDER_TEST_PLAN.md`](DATA_PROVIDER_TEST_PLAN.md),
-[`DATA_PROVIDER_RECOMMENDATION.md`](DATA_PROVIDER_RECOMMENDATION.md).
+[`DATA_PROVIDER_RECOMMENDATION.md`](DATA_PROVIDER_RECOMMENDATION.md). This is not legal advice.
 
-## What AlphaDesk needs from a provider
+## Binding requirements (owner decision D-030)
 
-Derived from the product spec and the Phase 2 schema (`docs/DATA_MODEL.md`):
+1. **Data budget: 0 NOK, permanently.** All market data comes from free sources. No paid APIs,
+   subscriptions, data licences or trials that need payment. Paid sources are not a fallback and
+   not a future upgrade path, and nothing may be built that assumes a later purchase.
+2. **Market universe: the United States and all of Europe** (UK; the Nordics: Norway, Sweden,
+   Denmark, Finland; the rest of Europe). Coverage is attempted everywhere and reported honestly
+   per market. No market is removed without the owner's approval.
+3. **Free access is not permission.** A source is usable in normal operation only if its terms
+   allow (a) automated retrieval and (b) private, permanent local storage. Where the terms are
+   unclear or say no, the source is an **unresolved risk** and not a mandatory production
+   dependency. AlphaDesk never circumvents rate limits, blocks, CAPTCHAs or access controls.
+4. **Quality over coverage.** AlphaDesk would rather show fewer reliable candidates than many
+   candidates based on weak or misleading data.
+
+The first version of this document evaluated paid providers (FMP, EODHD and others). They are
+excluded by requirement 1 and are not kept as fallbacks or recommendations.
+
+## What AlphaDesk needs
+
+Derived from the product spec and the Phase 2 schema ([`DATA_MODEL.md`](DATA_MODEL.md)):
 
 | Need | Why | Phase 2 table |
 | --- | --- | --- |
-| Raw (unadjusted) daily OHLCV, US + UK + Nordics + rest of Europe | Prices stored raw; adjusted series derived by AlphaDesk | `daily_prices` |
-| Splits and dividends with ex-date, unadjusted amounts and ideally declaration date | Point-in-time adjusted series need `available_at` of each action | `corporate_actions` |
-| Delisted securities with history, US **and** Europe | Survivorship-bias-free universe | `instruments.delisted_on`, `universe_snapshots` |
-| Ticker changes / identifiers (ISIN) | Ticker is not the identity | `instrument_listings`, `instrument_identifiers` |
-| Fundamentals with **when they became public**, and the original value if later restated | Point in time, no look-ahead | `fundamentals.published_at`, restatement rows |
-| Analyst estimate snapshots with publication time | Optional; only if a model needs them | `fundamental_estimates.available_at` |
-| Daily FX for USD, EUR, GBP, SEK, DKK, CHF vs NOK (and USD for thresholds) with observation time | NOK valuation, USD universe thresholds | `fx_rates` |
+| Raw (unadjusted) daily OHLCV, US + UK + Nordics + rest of Europe | Prices stored as delivered; adjusted series derived by AlphaDesk | `daily_prices` |
+| Splits and dividends with ex-date, unadjusted amount and, ideally, announcement date | Point-in-time adjusted series need `available_at` per action | `corporate_actions` |
+| Delisted securities with history | Survivorship-bias-free universe | `instruments.delisted_on`, `universe_snapshots` |
+| Identifiers (ISIN, CIK, LEI) and ticker history | A ticker is not an identity | `instrument_listings`, `instrument_identifiers` |
+| Fundamentals with **when they became public**, and original values after restatements | No look-ahead | `fundamentals.published_at`, restatement rows |
+| Daily FX for USD, EUR, GBP, SEK, DKK, CHF vs NOK, with publication time | NOK valuation, USD thresholds | `fx_rates` |
 | Exchange calendars with session close times | Prices are rejected without them (D-028) | `exchange_trading_days` |
-| GBX vs GBP stated explicitly | Quote unit (D-023) | `instrument_listings.quote_unit` |
-| Licence that allows storing data locally for one private investor | All raw data is stored append-only | — |
+| GBX vs GBP stated | Quote unit (D-023) | `instrument_listings.quote_unit` |
 
-## Providers evaluated
+## Sources evaluated
 
-| Provider | Why included |
-| --- | --- |
-| **Financial Modeling Prep (FMP)** | Required by the brief |
-| **EOD Historical Data (EODHD)** | Required by the brief |
-| **SEC EDGAR** (free, official) | The only source checked that gives exact filing/acceptance timing for US fundamentals |
-| **Norges Bank** and **ECB** reference rates (free, official) | Official NOK and EUR fixings with a published fixing time |
-| Sharadar (via Nasdaq Data Link / QuantRocket) | Known survivorship-bias-free US dataset; checked as a US benchmark |
-| Norgate Data | Survivorship-bias-free prices; checked for coverage |
-| Tiingo | Offers an explicit "point-in-time (as-reported)" fundamentals view |
-| SimFin | Low-cost fundamentals with as-reported variants |
-| LSEG (Refinitiv) Point-in-Time Fundamentals | Institutional reference for true PIT including non-US |
+| Source | Data | Kind |
+| --- | --- | --- |
+| **Yahoo Finance via yfinance** | Daily prices, dividends, splits | Unofficial open-source library over Yahoo's web endpoints |
+| **Stooq** | Daily prices | Free website, CSV download |
+| **SEC EDGAR** | US filings and XBRL fundamentals | Official US regulator, documented API |
+| **filings.xbrl.org** | European (ESEF) and UK (UKSEF) annual reports in XBRL | Free index run by XBRL International |
+| **ESMA ESAP** | Future EU single access point | Official, not public until July 2027 |
+| **FCA National Storage Mechanism** | UK regulated announcements and annual reports | Official UK OAM |
+| **National OAMs and exchange news** (Oslo, Stockholm, Copenhagen, Helsinki, other EU) | Regulated announcements with publication times | Official or exchange-run |
+| **Company investor-relations pages** | Reports and press releases | Issuer's own publication |
+| **Norges Bank** | NOK exchange rates | Official central bank, documented API |
+| **ECB** | EUR reference rates | Official central bank, documented API |
+| **Official exchange holiday notices** | Trading calendars and early closes | Official, mostly web pages |
 
 ## Comparison matrix
 
-Legend: ✅ documented on the provider's own page · ⚠️ partly / with a documented limitation ·
-❌ documented as not available · ❓ not documented (must be tested).
+Legend: ✅ verified on the source's own page · ⚠️ verified with a documented limitation ·
+❌ verified as not available or not permitted · ❓ unresolved (test or ask).
 
-| # | Criterion | FMP | EODHD | SEC EDGAR | Sharadar | Norgate | Tiingo | LSEG PIT |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | US + European exchange coverage | ⚠️ Premium: US, UK, Canada only. EU/Nordics only on Ultimate ("Full", markets not listed) | ✅ ~70 exchanges incl. LSE, XETRA, Paris; all on every paid plan | US filers only | ❌ US only | ❌ US, ASX, TSX only | ❌ US only (fundamentals) | ✅ US + non-US (list not public) |
-| 2 | Historical daily OHLCV | ✅ 30+ years on Premium/Ultimate | ✅ 30+ years | — | ✅ US since 1998 | ✅ US since 1950/1990 by tier | ❓ (separate product) | — |
-| 3 | Raw vs adjusted prices | ✅ separate endpoints: non-split-adjusted, split-adjusted (`/full`), dividend-adjusted | ✅ OHLC raw; `adjusted_close` split+dividend (CRSP method); volume split-adjusted | — | ❓ | ❓ | ❓ | — |
-| 4 | Splits and dividends | ✅ per-symbol splits (numerator/denominator) and dividends with declaration, record, payment dates | ✅ splits (ex-date, ratio) and dividends with declaration/record/payment dates and unadjusted value; optional fields thin outside US/Canada | — | ❓ | ❓ | ❓ | — |
-| 5 | Delisted securities | ⚠️ delisted endpoint **US only**; Premium and above | ✅ per exchange (`delisted=1`); EOD for all, fundamentals/dividends/splits only for delistings **after 2018**; "may contain gaps" | — | ✅ US | ✅ US/ASX/TSX (Platinum+) | ❓ | ❓ |
-| 6 | Historical fundamentals | ✅ 30+ years (Premium: US/UK/CA; Ultimate: full) | ✅ US from 1985, non-US from 2000; minor companies only 6 years / 20 quarters | ✅ XBRL since ~2009 | ✅ US since 1990 | ❌ current only | ✅ US 20+ years | ✅ US from 1989, non-US from 1997 |
-| 7 | Point-in-time fundamentals / publication timestamps | ⚠️ `filingDate` and `acceptedDate` fields; FAQ: **international filing dates are mapped to the report date** (not a real publication time) | ⚠️ `filing_date` per period; **corrections overwrite, no vintages** (methodology page) | ✅ filing date and accession per fact; bulk + API | ❓ (datekey fields not on pages read) | ❌ | ✅ "Point-in-Time (As-Reported)" view using filing date | ✅ "original data is never overwritten" |
-| 8 | Statements and restatements | ⚠️ as-reported endpoints exist (FAQ: US only); no version history documented | ❌ only current version kept | ✅ each filing keeps its own values (restated values appear in later filings) — to confirm in tests | ❓ | ❌ | ✅ as-reported vs latest-reported views | ✅ original + restated |
-| 9 | Analyst estimates | ⚠️ endpoint exists; historical snapshots ❓ | ⚠️ `Earnings.Trend` (current consensus); no vintages | ❌ | ❌ | ❌ | ❌ | (separate product) |
-| 10 | FX incl. GBP/GBX | ⚠️ forex EOD on Starter+; historical depth ❓; GBX only mentioned for peer market caps | ✅ pairs as `EURUSD.FOREX`; **London prices in pence, fundamentals currency GBX, dividends in GBP** (documented) | — | — | ⚠️ selected forex | — | — |
-| 11 | Reliability and limits | 300/750/3000 calls per minute; bandwidth 20/50/150 GB per 30 days; bulk only on Ultimate; SLA only Enterprise | 100,000 calls/day, 1,000/min; fundamentals request = 10 calls; no SLA on personal plans | 10 requests/second, User-Agent required, no key | ❓ | Windows desktop app | ❓ | ❓ |
-| 12 | Price (personal, per month) | Starter $29, Premium $69, **Ultimate $139** (annual ≈ $19/$49/$99) | EOD $19.99, Fundamentals $59.99, **All-in-One $99.99** (annual $999.90) | Free | not published on pages read | US Platinum USD 630/yr | Power $30 + history add-on | not published |
-| 13 | Licence for AlphaDesk's use (one private investor, stored locally) | ⚠️ personal non-commercial use allowed, but the data-use policy (as summarised) **prohibits storing or caching data to accumulate it** → must be clarified | ✅ personal users may "store, manipulate, and analyze the data for private, non-commercial purposes"; no sharing, no display to others | ✅ public data | personal licence | EULA not read | internal use only | institutional |
-| 14 | Data quality / completeness | manual review "errors or omissions may occur" | aggregated from "100+ sources" via VWAP, not exchange feeds; corrections possible at any time | official filings | ❓ | ❓ | ❓ | ❓ |
+| Criterion | Yahoo / yfinance | Stooq | SEC EDGAR | filings.xbrl.org (ESEF) | FCA NSM | Norges Bank | ECB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Cost | free | free | free | free | free | free | free |
+| Official, documented API | ❌ unofficial library | ❌ "There is no API" (third party) | ✅ | ✅ JSON-API | ❌ none today (planned) | ✅ SDMX REST | ✅ SDMX REST |
+| Terms allow automated retrieval | ❌ ToS: no automated collection "without our express, prior permission" | ❓ site disallows robots; terms not readable | ✅ fair-access policy, 10 req/s | ✅ "no restrictions on the ways that the data can be used" | ❓ "any lawful purpose"; Acceptable Use Policy not read | ✅ "may be used freely", no authentication; NLOD 2.0 | ❓ copyright/reuse page not read |
+| Terms allow private local storage | ❓ no storage clause; bans databases that substitute the service | ❓ | ✅ public data | ✅ | ✅ "any lawful purpose" | ✅ NLOD 2.0 | ❓ |
+| US + Europe coverage | ❓ broad (assessment), per exchange to test | ❓ US, UK, DE, PL, HU, JP named by third parties; Nordics not found | US filers only | ⚠️ incomplete; Germany, Ireland missing | UK only | NOK rates | EUR rates |
+| Raw (unadjusted) OHLC | ⚠️ `auto_adjust=False` gives **split-adjusted** OHLC + `Adj Close` | ❓ third parties disagree; possibly adjusted only | — | — | — | — | — |
+| Splits / dividends | ⚠️ ex-date series; announcement date ❓ | ❓ | — | — | — | — | — |
+| Delisted history | ❓ (assessment: often removed) | ❓ not found | ✅ filings stay (companies keep CIK) | ✅ old filings stay | ✅ archive | — | — |
+| Publication time | — | — | ✅ filing date; acceptance time ❓ field name | ⚠️ "added" = index date; filing date ❓ | ❓ not described per document | ✅ ~16:00 CET | ✅ ~16:00 CET |
+| Original value after restatement | — | — | ⚠️ each filing keeps its values (to verify) | ✅ per filing | ✅ per filing | — | — |
+| Stability risk | high: endpoint and terms can change | high: no API, CAPTCHA | low | medium: volunteer index, may lag | low | low | low |
 
-## Findings per criterion
+## Findings per source
 
-### 1–2. Coverage and daily OHLCV
+### Yahoo Finance via yfinance
 
-- **FMP**: per-plan market coverage is explicit. Starter = US only; Premium = "US, UK & Canada";
-  Ultimate = "Full". No personal plan names EU or Nordic markets, so Nordic and continental
-  coverage would require Ultimate and must be tested. FMP states 70,000+ securities on 60+
-  exchanges.
-- **EODHD**: one price plan covers all ~70 exchanges with 30+ years. US EOD is consolidated,
-  regular session only. Updates 2–3 hours after close for most exchanges, ~15 minutes for
-  NYSE/NASDAQ. Data is aggregated from 100+ sources (VWAP), not taken from exchange feeds.
+**Verified (yfinance README, PyPI, yfinance docs):**
+- yfinance "is **not** affiliated, endorsed, or vetted by Yahoo, Inc." and "uses Yahoo's publicly
+  available APIs, and is intended for research and educational purposes". It tells users to read
+  Yahoo's terms "for details on your rights to use the actual data downloaded", and states "the
+  Yahoo! finance API is intended for personal use only" (the library's statement, not Yahoo's).
+- Licence of the library: Apache. Latest release on PyPI: 1.8.0 (2026-11-03); frequent releases
+  (1.5.2 July, 1.6.0 and 1.7.0 August 2026), which signals that Yahoo's endpoints change often.
+- `history()` and `download()` return prices **adjusted for splits and dividends by default**
+  (`auto_adjust=True`). With `auto_adjust=False` the OHLC is Yahoo's **split-adjusted** price plus
+  an `Adj Close` that also includes dividends. Truly unadjusted historical OHLC is not documented.
+- `repair=True` tries to fix "a variety of price errors caused by Yahoo": missing split or dividend
+  adjustments, unexplained split-like jumps, missing rows or volume, 100x currency errors, and
+  dividend errors (duplicates, wrong size, wrong ex-date). The docs say "Only US market data
+  appears perfect", and dividend repair has false positives.
+- Only timezone data and cookies are cached locally by the library, not prices.
+- Exchange suffixes appear in examples (`.L`, `.OL`, `.ST`, `.DE`, `.SW`, `.HK`); a complete
+  suffix list is not documented.
 
-### 3–4. Adjustments and corporate actions
+**Verified (Yahoo Terms of Service, worldwide version; Yahoo Finance is provided by Yahoo Finance
+LLC in the US):**
+- Users may not "access or collect data, or attempt to access or collect data, from our Services
+  using any automated means" (robots, spiders, scrapers, data mining tools) "for any purpose
+  without our express, prior permission".
+- No use of data "to create any database, archive, mobile application, data feed, widget" that
+  competes with or substitutes for the Services.
+- No commercial use unless expressly stated; no reproduction or distribution without written
+  permission; no "high volume activity without our prior written consent".
+- No explicit clause on storing data for private use. The Developer API terms (rate limits "at
+  Yahoo's absolute and sole discretion"; 24-hour storage limit for *user* data) do not name Yahoo
+  Finance market data, and no current official Yahoo Finance data API was found.
 
-Both providers offer raw OHLC and separately adjusted series, which matches the Phase 2 design
-(store raw; derive adjusted series ourselves from `corporate_actions`).
+**Assessment:**
+- yfinance automates retrieval from Yahoo. The ToS prohibit that without express prior permission.
+  AlphaDesk's private, non-commercial, low-volume use does not by itself remove the conflict.
+  Therefore Yahoo is **not a permitted source today**. It is an unresolved licence risk until Yahoo
+  grants written permission or the owner explicitly accepts the risk (decision requested in the
+  recommendation).
+- A private append-only price store is arguably not a "competing" database, but this is an
+  interpretation, not a permission.
+- Data quality concerns to test: split-adjusted rather than raw history (raw must be reconstructed
+  from the split list, see the recommendation), delisted tickers often missing, European volumes
+  probably primary-exchange only, occasional 100x unit errors (GBX/GBP), dividend errors outside
+  the US.
 
-- **EODHD**: `adjusted_close` is recomputed over the whole history when a new split or dividend
-  arrives, so past adjusted values change. AlphaDesk must therefore **never store provider-adjusted
-  prices as facts**; it stores raw OHLC and the corporate actions, and keeps the provider's
-  adjusted close only for reconciliation. Optional dividend date fields are thin outside the US and
-  Canada.
-- **FMP**: `close` in the main endpoint is split-adjusted; truly raw prices come from the
-  `non-split-adjusted` endpoint. The changelog records fixes to non-adjusted charts on split dates
-  (Jan 2025), so split dates need regression tests.
-- Neither documents **when** a corporate action became known (announcement time). Declaration date
-  is the best proxy and is often missing outside North America; the test plan measures this.
+### Stooq
 
-### 5. Delisted securities and survivorship bias
+**Verified:** nothing from stooq.com itself. Every stooq.com page refused automated reading
+(robots disallowed), including the help and database pages. No terms of use were read.
 
-- **FMP**: the delisted-companies endpoint is "only available for US-based companies". European
-  survivorship-bias-free history is therefore **not documented**.
-- **EODHD**: delisted tickers can be listed per exchange. EOD prices for all delisted tickers;
-  fundamentals, splits and dividends only for delistings after 2018; "provided as is", may have
-  gaps. Ticker-change history covers US exchanges only, from 2022. A renamed ticker returns an empty
-  array under its old code.
+**Assessment (third-party sources, roughly 2022, possibly outdated):**
+- QuantStart: "There is no API for Stooq." Bulk files are downloaded through the website after a
+  CAPTCHA. About 21,000 securities and ETFs; some US daily history over 30 years. Symbols use
+  suffixes (`AAPL.US`, `AV.UK`; Chartoasis also lists `.DE`, `.JP`, `.HU`). Close is described as
+  adjusted, with "no separate unadjusted data"; Chartoasis describes an option to skip dividend and
+  split corrections that "does not have an effect in every case". The sources disagree.
+- Nordic and most continental exchanges were not found in any readable source.
+- pandas-datareader has a Stooq reader, but its documentation is inconsistent on history depth.
 
-### 6–8. Fundamentals, point in time and restatements (verified explicitly)
+**Conclusion:** Stooq cannot be a production dependency. Automated access appears to be blocked
+(robots, CAPTCHA), which AlphaDesk will not circumvent. At most it can be a **manual control
+source**: the owner downloads a file in a browser after reading Stooq's terms, and AlphaDesk
+compares a sample. Terms: unresolved.
 
-The brief asks not to assume PIT support from "historical fundamentals". Result:
+### SEC EDGAR (US fundamentals)
 
-| Provider | Publication timestamp | Original values kept after restatement | Verdict |
-| --- | --- | --- | --- |
-| FMP | `filingDate`, `acceptedDate` (US from EDGAR). FAQ: for international companies "filing dates are mapped to the report date" | Not documented; as-reported endpoints exist, FAQ says US only | **Not PIT for Europe.** US: usable timestamps, restatement history unverified |
-| EODHD | `filing_date` on each period | **No**: "We provide only the current version of the data. A correction overwrites the existing record, and change timestamps are not stored." | **Not PIT.** Filing date helps against look-ahead on the first release only |
-| SEC EDGAR | filing date and accession number for every reported fact; filings disseminated within seconds | Each filing's values stay attached to that filing (to verify with restated companies) | **PIT for US** |
-| Tiingo | as-reported view uses filing date | as-reported vs latest-reported | PIT for US (paid add-on) |
-| LSEG | time-stamped | "original data is never overwritten" | PIT incl. non-US; institutional pricing |
+**Verified (SEC pages):**
+- `data.sec.gov` JSON APIs without authentication or API key: `submissions/CIK##########.json`
+  (filing history), `api/xbrl/companyfacts/`, `companyconcept/` and `frames/`. Free.
+- Fair access: at most 10 requests per second, and a User-Agent that identifies the requester.
+- Submissions update in under a second, XBRL APIs in under a minute; nightly bulk ZIPs
+  (`companyfacts.zip`, `submissions.zip`).
+- EDGAR accepts filings 06:00–22:00 ET; filings after 17:30 ET are disseminated the next business
+  day.
+- `company_tickers.json` maps current tickers to CIKs (current only, not historical).
 
-**Conclusion:** no affordable provider found offers true point-in-time fundamentals for European
-companies. For the US, SEC EDGAR provides it for free. For Europe, AlphaDesk can only:
-1. use the provider's filing date (where present and plausible) plus a documented, conservative
-   availability lag, flagged as *reconstructed*, not true PIT; and
-2. from the first day of ingestion, **snapshot fundamentals itself** (append-only, with
-   `fetched_at`), so AlphaDesk builds a true PIT history going forward.
+**Assessment / unresolved:**
+- Each XBRL fact carries the filing it came from (accession, form, filed date). Whether
+  companyfacts keeps an originally reported value next to later restated values must be confirmed
+  with a known restatement (test D5). The exact acceptance time field in `submissions` is to be
+  confirmed (test D2).
+- US fundamentals from EDGAR can be truly point in time from ~2009 (XBRL) onward.
+- Delisted US companies keep their CIK and filings, which helps survivorship-free fundamentals,
+  but EDGAR has no price data and no historical ticker list.
 
-### 9. Analyst estimates
+### European fundamentals
 
-Both offer current consensus estimates. Neither documents historical snapshots (as known on a past
-date). The Phase 2 table `fundamental_estimates` can only be filled going forward from AlphaDesk's
-own snapshots. No current model needs estimates; this is not a selection criterion.
+**ESEF and filings.xbrl.org (verified):**
+- filings.xbrl.org indexes Inline XBRL filings under ESEF and UKSEF, with xBRL-JSON per filing and
+  a JSON-API at `https://filings.xbrl.org/api/filings`.
+- "the repository is not complete"; Germany and Ireland are named as missing; filings are left out
+  where the LEI or filing date cannot be determined automatically; the index may lag the official
+  collection body by "a significant delay".
+- The "added" date is when the filing entered the index, and the report date is inferred from the
+  tagged facts. Neither is a publication time.
+- Terms: "At present, there are no restrictions on the ways that the data can be used."
+- UK (FCA): structured annual financial reports are mandatory for financial years beginning on or
+  after 1 January 2021; annual reports only.
 
-### 10. FX and GBX
+**ESMA ESAP (verified):** collection began July 2026; public access "by July 2027"; phase 1 covers
+Transparency Directive, Prospectus and Short-selling information. No API is described yet. ESAP
+cannot be used in Phase 3.
 
-- **EODHD** explicitly documents the GBX trap: London prices in pence, fundamentals currency GBX,
-  dividends in GBP. This matches AlphaDesk's `quote_unit` design.
-- **FMP** mentions pence only for peer market caps (changelog Sep 2026). GBX handling in prices and
-  profiles is unverified.
-- Provider FX rates are aggregated market quotes without a stated fixing time. AlphaDesk needs a
-  documented observation time (`fx_rates.observed_at`). **Norges Bank** publishes NOK mid-rates
-  around 16:00 CET on business days, history from 1960 (data API available); **ECB** reference
-  rates (EUR base) are published around 16:00 CET. Both are free and official. Exact currency list
-  and licence terms of Norges Bank's API were not visible on the pages read (JavaScript) and are in
-  the test plan.
+**FCA NSM (verified):** official store of UK regulated information and annual reports; free
+search, view, download and CSV export of search results; no public API today (a future FCA system
+will have one). Terms: "any lawful purpose", free of charge, no availability guarantee. New tagged
+reports download as xBRL-JSON and xBRL-CSV since June 2026. The NSM "is not a real-time provision
+of information".
 
-### 11. Reliability and limits
+**National OAMs (partly verified):** in Finland the Helsinki stock exchange runs the OAM (FIN-FSA,
+verified). Oslo Børs company announcements are in the Euronext company news archive (page exists;
+terms and automation not checked). Sweden, Denmark and the other EU OAMs were **not checked**.
 
-| | FMP | EODHD |
+**Company IR pages (assessment):** reports and press releases usually carry a publication date and
+often a time, but formats differ per company, many reports are PDF only, and site terms vary. Not
+suitable for automated bulk use; usable for manual verification samples.
+
+**Assessment for Europe:**
+- **Machine-readable and structured:** annual reports in ESEF/UKSEF (via filings.xbrl.org or the
+  NSM), from roughly financial year 2020/2021 (UK verified; EU start year to verify). Switzerland
+  is outside the EU and ESEF, so Swiss companies (e.g. Nestlé, Roche, Novartis) have **no
+  structured free source** found.
+- **PDF only:** most quarterly and half-year reports. Not processed automatically in Phase 3.
+- **Documented publication timestamp:** the regulated announcement on the OAM or exchange news
+  service (whether a time is shown: to test per country). The XBRL index dates are not
+  publication times.
+- **Reconstructed:** where only the report date or period end is known, the statutory deadline is
+  the latest legal publication date (Transparency Directive: annual report within four months,
+  half-year report within three months of period end).
+- No free source gives true point-in-time European fundamentals. European Fundamental Quality will
+  rest on **annual** data only, with known publication time for a subset and reconstructed or
+  first-observed availability for the rest.
+
+### FX: Norges Bank (primary) and ECB (secondary)
+
+**Norges Bank (verified):** about 40 currencies as middle rates, published around 16:00 CET on
+business days, history from 1960. SDMX REST API, example
+`https://data.norges-bank.no/api/data/EXR/B.USD.NOK.SP` with `format=csv`, `csv-ts`, Excel, plus XML
+and JSON listed on data.norge.no. "kan fritt benyttes og krever ingen autentisering" (may be used
+freely, no authentication); licence NLOD 2.0 (data.norge.no). Rates are indicative.
+Unresolved: unit multiplier for currencies quoted per 100 units, and rate limits.
+
+**ECB (verified):** 29 currencies per euro (incl. USD, GBP, SEK, DKK, CHF, NOK), published around
+16:00 CET on working days except TARGET closing days, based on a concertation around 14:10–14:15
+CET. "for information purposes only", not for transactions. API base
+`https://data-api.ecb.europa.eu/service/data/` (example `EXR/M.USD.EUR.SP00.A`, `format=csvdata`).
+Unresolved: the ECB reuse/copyright terms were not read. ECB is used as a cross-check only until
+read.
+
+NOK is the presentation currency. A cross rate via EUR (ECB) is used only for checks, never to fill
+a missing Norges Bank rate silently.
+
+### Exchange calendars
+
+No free official API was found that covers all target exchanges with session close times and early
+closes. Exchanges publish holiday and early-close notices on their websites (assessment; pages and
+terms not yet read). Calendars are small and change once a year, so they can be entered from those
+notices with a source reference per row. Open-source calendar libraries may be used as a
+cross-check only after their licence is read (unresolved).
+
+## Price data: what is realistic
+
+| Need | Free option | Status |
 | --- | --- | --- |
-| Rate limit | 300 (Starter), 750 (Premium), 3000 (Ultimate) calls/min | 1,000/min, 100,000/day (resets midnight GMT) |
-| Call cost | 1 call per request regardless of range | 1 per EOD/dividend/split request, 10 per fundamentals request, 100+ per bulk request |
-| Other limits | bandwidth 20/50/150 GB per rolling 30 days; >5-year ranges need paging; bulk only on Ultimate | — |
-| SLA | Enterprise only (99.9 %) | none on personal plans |
-| Refunds / trial | no trial; cancel to free plan | free plan (20 calls/day) and `demo` key; payments non-refundable |
+| Daily OHLCV going forward | Yahoo via yfinance | **Licence unresolved** (ToS forbids automated collection without permission) |
+| Daily OHLCV history | Yahoo via yfinance (split-adjusted) | Licence unresolved; raw history must be reconstructed |
+| Control source | Stooq (manual download), official exchange pages (manual sample) | Terms unresolved; manual only |
+| Corporate actions | Yahoo (ex-dates); exchange notices, OAMs and company reports for verification | Licence unresolved for Yahoo; manual for official sources |
+| Delisted history | Yahoo (to test) | Likely weak; survivorship risk |
 
-Daily need estimate (2,000–3,000 instruments in the US+Europe mid/large-cap universe): one EOD
-request per instrument per day plus bulk options is far below either limit. A one-off backfill of
-fundamentals for 3,000 instruments on EODHD costs ~30,000 calls (one day's quota).
+**Bottom line:** with a 0 NOK budget there is currently **no daily price source whose terms
+clearly allow automated retrieval and storage** for the US and Europe. Everything else in the
+architecture (fundamentals for the US, FX, calendars) has a clean free source.
 
-### 12. Pricing and scalability
+## Universe and survivorship
 
-| Option | Monthly | Annual | Covers |
-| --- | --- | --- | --- |
-| FMP Premium | $69 | ≈ $588 | US, UK, Canada only: **insufficient** (no Nordics/EU) |
-| FMP Ultimate | $139 | ≈ $1,188 | "Full" coverage (to be verified), bulk |
-| EODHD EOD All-World + Fundamentals | $19.99 + $59.99 | $199 + $599.90 | All exchanges, fundamentals (EOD plan required separately) |
-| EODHD All-in-One | $99.99 | $999.90 | Everything incl. calendar/trading hours API |
-| SEC EDGAR, Norges Bank, ECB | free | free | US PIT fundamentals; official FX |
-
-Both fit a private budget. Commercial (display/redistribution) licences are quote-only for both;
-AlphaDesk does not need one as long as it stays a one-person tool.
-
-### 13. Licensing
-
-- **EODHD**: personal plans allow storing and analysing data privately; forbid sharing the account,
-  showing data or derived results (rankings, signals) to anyone else, and any business use. This fits
-  AlphaDesk exactly as specified (one private investor, NOK < 250,000). It would **not** allow
-  showing AlphaDesk's screens to others.
-- **FMP**: personal licence for "personal, non-business and non-commercial purposes". The
-  acceptable data use policy, as read, prohibits "storing or caching data to accumulate it". AlphaDesk
-  stores all raw data append-only by design, so this clause is a **blocker until FMP confirms in
-  writing** that a private local store is allowed.
-- Both forbid redistribution. This matches the existing non-goal "displaying provider data to other
-  users (licensing)".
-
-### 14. Data quality
-
-Neither provider publishes quality metrics. EODHD states that bars, splits and dividends "can be
-corrected" with no fixed window and that history completeness is not guaranteed. FMP states errors
-or omissions may occur. Quality must therefore be **measured**, not assumed: see the test plan.
+- No free source of historical index membership or historical market capitalisation for the US and
+  Europe was found.
+- US: EDGAR keeps filings of delisted companies, and shares outstanding are reported in filings.
+- Europe: shares outstanding only from annual reports.
+- Assessment: a survivorship-free universe **before** AlphaDesk's own first snapshot cannot be
+  reconstructed reliably for free. From the first ingestion day, AlphaDesk stores its own
+  `universe_snapshots` and builds survivorship-free history forward. Backtests over earlier periods
+  must be labelled as survivorship-biased.
 
 ## Limitations of this evaluation
 
-- Based on public documentation only. Behaviour of real payloads (field presence, GBX, corrections,
-  delisted coverage outside the US) is unverified until the test plan is executed.
-- Some FMP terms (data-use, AI and market-data policies) were available only as a summary of the
-  long terms page; the storage clause must be read in full and confirmed with FMP.
-- Sharadar field definitions, Norgate EULA and Norges Bank API licence were not readable on the
-  pages fetched.
-- Prices were read on 2026-11-30; a time-limited EODHD discount ends 2026-12-01 and was ignored.
+- Based on public documentation only; no data was retrieved.
+- Stooq's own pages could not be read; its facts are third-party and dated.
+- ECB reuse terms, the FCA Acceptable Use Policy, national OAM terms (Sweden, Denmark, other EU)
+  and exchange calendar pages were not read.
+- yfinance behaviour (delisted symbols, European volumes, GBX) is from documentation only.
 
 ## Unresolved questions
 
-1. **FMP**: does personal use allow storing all fetched data permanently in a private database? (blocking)
-2. **FMP Ultimate**: exactly which European and Nordic exchanges are covered ("Full")?
-3. **FMP**: are European delisted companies available anywhere (endpoint is US only)?
-4. **FMP**: does the stable API provide historical daily FX, and from when?
-5. **EODHD**: how complete is delisted European history (EOD only before 2018)?
-6. **EODHD**: how plausible are `filing_date` values for European companies (vs actual report dates)?
-7. **Both**: how often are historical raw prices, splits and dividends corrected after publication? (measure)
-8. **Both**: are corporate-action declaration dates present for European companies?
-9. **Norges Bank**: currency list, API format and reuse terms.
-10. **SEC EDGAR**: confirm that companyfacts keeps the originally filed value alongside restated values (test with a known restatement).
+1. **Yahoo**: will Yahoo give written permission for low-volume automated retrieval and private
+   storage? Without it, Yahoo is not a permitted source. (blocking for prices)
+2. **Yahoo**: are delisted tickers and their history available? Are European volumes
+   consolidated? Is GBX consistent?
+3. **Stooq**: what do the terms say about personal use, automated download and storage? Which
+   European exchanges are covered? Are prices adjusted?
+4. **SEC EDGAR**: does companyfacts keep original values next to restated ones? Which field holds
+   the acceptance time?
+5. **filings.xbrl.org**: does the API expose the OAM filing date? Which countries are covered, and
+   from which year?
+6. **OAMs**: do Oslo, Stockholm, Copenhagen and Helsinki announcement services show an exact
+   publication time, and do their terms allow automated reading?
+7. **Swiss companies**: is there any free structured source? (none found)
+8. **Norges Bank**: unit multiplier (per 100 units) and rate limits.
+9. **ECB**: reuse terms.
+10. **Calendars**: official holiday and early-close pages per exchange; licence of open-source
+    calendar libraries.
 
 ## Sources
 
 All accessed 2026-11-30.
 
-FMP
-- Pricing (personal, markdown): https://site.financialmodelingprep.com/api/pricing-md
-- Commercial plans: https://site.financialmodelingprep.com/pricing-plans?planType=commercial
-- FAQ: https://site.financialmodelingprep.com/faqs
-- Terms of service: https://site.financialmodelingprep.com/terms-of-service
-- Stable API index: https://site.financialmodelingprep.com/developer/docs/stable
-- Income statement: https://site.financialmodelingprep.com/developer/docs/stable/income-statement
-- Delisted companies: https://site.financialmodelingprep.com/developer/docs/stable/delisted-companies
-- Changelog: https://site.financialmodelingprep.com/developer/docs/changelog
-- Third-party field mapping (Kaxanuk Data Curator): https://kaxanuk-data-curator.readthedocs.io/en/stable/data_providers/financial_modeling_prep.html
+Yahoo / yfinance
+- yfinance README: https://raw.githubusercontent.com/ranaroussi/yfinance/main/README.md
+- yfinance on PyPI: https://pypi.org/project/yfinance/1.4.0/ (release history shows 1.8.0)
+- Price adjustment: https://ranaroussi.github.io/yfinance/advanced/price_adjustment.html
+- Price repair: https://ranaroussi.github.io/yfinance/advanced/price_repair.html
+- Caching: https://ranaroussi.github.io/yfinance/advanced/caching.html
+- Yahoo Terms of Service: https://legal.yahoo.com/xw/en/yahoo/terms/otos/index.html
+- Yahoo Developer API Terms: https://legal.yahoo.com/us/en/yahoo/terms/product-atos/apiforydn/index.html
+- Yahoo Developer Network guidelines: https://legal.yahoo.com/us/en/yahoo/guidelines/ydn/index.html
 
-EODHD
-- Pricing: https://eodhd.com/pricing
-- Plans help: https://eodhd.com/help/plans
-- Personal use: https://eodhd.com/help/personal-use
-- Commercial use: https://eodhd.com/help/commercial
-- Commercial vs personal: https://eodhd.com/financial-apis/commercial-vs-personal-license-use
-- Terms and conditions: https://eodhd.com/financial-apis/terms-conditions
-- Methodology: https://eodhd.com/help/methodology
-- Fundamentals API: https://eodhd.com/financial-apis/stock-etfs-fundamental-data-feeds
-- EOD prices API: https://eodhd.com/financial-apis/api-for-historical-data-and-volumes
-- Splits and dividends API: https://eodhd.com/financial-apis/api-splits-dividends
-- Delisted data: https://eodhd.com/financial-apis/delisted-stock-companies-data
-- Exchanges API: https://eodhd.com/financial-apis/exchanges-api-list-of-tickers-and-trading-hours
-- Forum, adjusted vs close: https://forum.eodhd.com/t/adjusted-close-versus-close/507
+Stooq (stooq.com itself could not be read)
+- pandas-datareader Stooq reader: https://pandas-datareader.readthedocs.io/en/latest/readers/stooq.html
+- QuantStart introduction: https://www.quantstart.com/articles/an-introduction-to-stooq-pricing-data
+- Chartoasis guide: https://www.chartoasis.com/free-data-download-stooq-help-cop3/
 
-Official sources
-- SEC EDGAR APIs: https://www.sec.gov/search-filings/edgar-application-programming-interfaces
-- Accessing EDGAR data (fair access, User-Agent): https://www.sec.gov/os/accessing-edgar-data
+SEC EDGAR
+- APIs: https://www.sec.gov/search-filings/edgar-application-programming-interfaces
+- Fair access and User-Agent: https://www.sec.gov/os/accessing-edgar-data
+
+European filings
+- filings.xbrl.org: https://filings.xbrl.org/docs/about
+- ESMA ESAP: https://www.esma.europa.eu/esmas-activities/data/european-single-access-point-esap
+- ESMA press release, ESAP phase 1: https://www.esma.europa.eu/press-news/esma-news/esma-launches-data-collection-under-first-phase-esap
+- FCA NSM: https://www.fca.org.uk/markets/primary-markets/regulatory-disclosures/national-storage-mechanism
+- NSM terms of use: https://data.fca.org.uk/artefacts/NSM_Terms_of_Use.pdf
+- FCA structured annual reports: https://www.fca.org.uk/markets/primary-markets/regulatory-disclosures/esef-filing
+- XBRL International on NSM formats: https://www.xbrl.org/news/fca-opens-up-nsm-data-with-viewer-and-new-download-formats/
+- FIN-FSA on ESAP and the Finnish OAM: https://www.finanssivalvonta.fi/en/publications-and-press-releases/market-newsletter/market-newletter-32026/esap-phase-1-changes-to-reporting-in-summer-2026/
+- Oslo Børs company news archive: https://live.euronext.com/en/markets/oslo/company-news-archive
+
+FX
 - Norges Bank exchange rates: https://www.norges-bank.no/en/topics/statistics/exchange_rates/
 - Norges Bank exchange rate FAQ: https://www.norges-bank.no/en/topics/statistics/exchange_rates/valutakursar-faq/
-- Norges Bank open data: https://www.norges-bank.no/en/topics/statistics/open-data/
-- ECB euro reference rates: https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html
-
-Alternatives
-- Norgate packages: https://norgatedata.com/stockmarketpackages.php
-- Sharadar via QuantRocket: https://www.quantrocket.com/docs/data/fundamental/sharadar/ and https://www.quantrocket.com/pricing/data/sharadar
-- SimFin prices: https://simfin.com/en/prices
-- Tiingo fundamentals: https://www.tiingo.com/products/fundamental-data-api
-- LSEG point-in-time fundamentals: https://www.lseg.com/en/data-analytics/financial-data/company-data/fundamentals-data/point-in-time-fundamentals
+- Norges Bank API guide: https://www.norges-bank.no/en/topics/statistics/open-data/guide-data-warehouse/
+- Norges Bank CSV format note: https://norges-bank.no/en/topics/Statistics/open-data/News-about-api/2020/2020-09-10-csv-format
+- data.norge.no entry (NLOD 2.0): https://data.norge.no/en/datasets/23076ce8-b442-407c-817f-0d4ec3cbe744/api-for-apne-data
+- ECB reference rates: https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html
+- ECB data API tips: https://data.ecb.europa.eu/help/api/useful-tips

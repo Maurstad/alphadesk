@@ -7,9 +7,9 @@ Status: Phase 1 foundation. Last updated 2026-11-30.
 ```
                 ┌───────────────────────────── server side only ─────────────────────────────┐
  Data providers │  apps/quant-api (FastAPI)                                                  │
- (FMP, EODHD,   │   providers/  →  models/ (normalized)  →  services/ (validate, compute)    │
+ (free only:    │   providers/  →  models/ (normalized)  →  services/ (validate, compute)    │
   SEC EDGAR,  ──┼─▶ scoring/ (interfaces)                     │                              │
-  FX)           │                                              ▼ service_role (bypasses RLS) │
+  Norges Bank)  │                                              ▼ service_role (bypasses RLS) │
                 │                                       Supabase PostgreSQL                  │
                 └──────────────────────────────────────────────┬────────────────────────────┘
                                                                │ anon key + user JWT (RLS)

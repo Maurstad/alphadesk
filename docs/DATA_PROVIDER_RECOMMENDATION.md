@@ -1,135 +1,199 @@
-# Data provider recommendation (Phase 3A)
+# Data source recommendation (Phase 3A, free sources only)
 
-Status: **proposal for the owner's approval.** No provider has been selected or paid for. The
-recommendation is conditional: it becomes a selection only after the blocking checks in
-[`DATA_PROVIDER_TEST_PLAN.md`](DATA_PROVIDER_TEST_PLAN.md) pass. Evidence and sources:
-[`DATA_PROVIDER_EVALUATION.md`](DATA_PROVIDER_EVALUATION.md).
+Status: **proposal for the owner's approval.** Nothing has been connected, downloaded or
+implemented. The data budget is **0 NOK, permanently** (D-030): every source below is free, and
+no paid source is recommended as a fallback or a future upgrade. Evidence:
+[`DATA_PROVIDER_EVALUATION.md`](DATA_PROVIDER_EVALUATION.md). Tests:
+[`DATA_PROVIDER_TEST_PLAN.md`](DATA_PROVIDER_TEST_PLAN.md).
 
 ## Summary
 
-| Data type | Recommended source | Fallback | Why |
+| Data type | Primary (free) | Secondary / control (free) | Status |
 | --- | --- | --- | --- |
-| Daily prices (raw), US + Europe | **EODHD** | FMP Ultimate | One plan covers all ~70 exchanges; raw OHLC documented; GBX documented |
-| Splits, dividends | **EODHD** | FMP | Raw amounts and declaration dates (where available) |
-| Delisted securities | **EODHD** (per exchange) | Sharadar for US cross-check | FMP's delisted endpoint is US-only |
-| Exchange calendars and session close | **EODHD** trading hours API (All-in-One) | exchange holiday notices | Required before prices (D-028) |
-| US fundamentals (point in time) | **SEC EDGAR** (free, official) | EODHD `filing_date` | Only source checked with real filing times and per-filing values |
-| European fundamentals | **EODHD** with reconstructed availability (see below) | FMP Ultimate | No affordable source offers true PIT for Europe |
-| FX to NOK | **Norges Bank** (free, official) | ECB reference rates; EODHD FOREX for cross-check | Official mid-rates with a known publication time |
-| Analyst estimates | not now | EODHD `Earnings.Trend` snapshots later | No model uses them; no provider has historical snapshots |
+| Daily prices, US + Europe | Yahoo Finance via yfinance | Stooq (manual), official exchange pages (manual sample) | **Licence unresolved**: Yahoo's terms forbid automated collection without permission. Not a production dependency until decided |
+| Splits, dividends | Yahoo (ex-date, amount) | Exchange notices, OAMs, company reports | Licence unresolved for Yahoo; official sources manual |
+| US fundamentals | **SEC EDGAR** (companyfacts, submissions) | Company reports | Clean: official, free, documented limits, filing dates |
+| European fundamentals | **ESEF/UKSEF annual reports** via filings.xbrl.org and the FCA NSM; announcement time from OAMs and exchange news | Company IR reports (manual) | Partial: annual only, incomplete coverage, no Swiss data, availability often reconstructed |
+| FX to NOK | **Norges Bank** | ECB (after its terms are read) | Clean: NLOD 2.0, no authentication |
+| Exchange calendars | Official exchange holiday and early-close notices | Open-source calendar library (after licence check) | Manual entry, small and yearly |
+| Technical indicators | Computed internally from stored prices | — | No external source |
+| Analyst estimates | not used | — | No free source with history |
 
-Recommended plan: **EODHD All-in-One**, USD 99.99 per month (USD 999.90 per year) after a
-one-month paid test. All-in-One rather than EOD + Fundamentals (USD 79.98) because only All-in-One
-(or EOD+Intraday) includes the trading hours and holidays API that the database now requires.
+## What is realistic with 0 NOK
 
-## Why EODHD over FMP (evidence)
+1. **US fundamentals and FX are solid.** SEC EDGAR gives point-in-time US fundamentals with filing
+   dates; Norges Bank gives official NOK rates with an open licence.
+2. **European fundamentals are partial.** Structured data exists only for annual reports
+   (ESEF/UKSEF), with gaps (Germany and Ireland missing from the free index, Switzerland outside
+   ESEF). Quarterly and half-year reports are mostly PDF and are not used in Phase 3. True point in
+   time is impossible for European history; AlphaDesk builds it forward from its first ingestion
+   day.
+3. **Daily prices are the open problem.** No free price source was found whose terms clearly allow
+   automated retrieval and storage for the US and Europe. Yahoo is technically the strongest free
+   candidate but its terms forbid automated collection without permission. Stooq blocks automated
+   access and has no API.
+4. **Survivorship-free history before AlphaDesk's first snapshot is not available for free.**
+   Backtests over earlier periods are labelled survivorship-biased.
 
-| Point | EODHD | FMP | Source |
-| --- | --- | --- | --- |
-| Nordic and continental Europe | all paid plans | only Ultimate (USD 139), markets not listed | FMP pricing-md; EODHD pricing |
-| Delisted outside the US | yes, per exchange (EOD; other data after 2018) | delisted endpoint "only available for US-based companies" | FMP delisted docs; EODHD delisted docs |
-| International filing dates | `filing_date` per period (plausibility to test) | "filing dates are mapped to the report date" (not a publication time) | FMP FAQ; EODHD fundamentals docs |
-| Storing data privately | allowed: "store, manipulate, and analyze the data for private, non-commercial purposes" | data-use policy as read prohibits storing/caching data to accumulate it (needs written clarification) | EODHD terms; FMP terms |
-| GBX | documented (prices pence, fundamentals GBX, dividends GBP) | only mentioned for peer market caps | EODHD splits/dividends docs; FMP changelog |
-| Cost for full coverage | USD 99.99 / month | USD 139 / month | pricing pages |
+## Decision requested on prices
 
-## Known weaknesses of the recommendation (not hidden)
+| Option | What happens | Assessment |
+| --- | --- | --- |
+| **A. Ask Yahoo (and Stooq) for written permission first** (recommended) | The owner, or AlphaDesk on the owner's behalf, asks for permission for low-volume, private, non-commercial automated retrieval and storage. No automated price retrieval until a written yes. Phase 3B starts with EDGAR, Norges Bank, ESEF and calendars meanwhile | Follows the rule not to circumvent terms. Risk: no answer, or a no; then prices remain unresolved |
+| B. Owner accepts the licence risk for Yahoo | yfinance is used at low volume, data stored only privately, decision and risk recorded in DECISION_LOG | Fast, but knowingly against Yahoo's terms as written; access can stop at any time |
+| C. Manual downloads by the owner | The owner downloads price files in a browser where terms allow, and AlphaDesk imports them | Within terms, but labour-intensive and not daily for 100+ instruments |
 
-1. **EODHD keeps only the current version of data.** Corrections overwrite records and change
-   timestamps are not stored, and `adjusted_close` is recomputed when new actions arrive.
-   Mitigation: AlphaDesk stores every raw response and detects differences on re-fetch, creating
-   Phase 2 revisions (`supersedes_id`, `correction_reason`, `available_at = fetched_at`). From the
-   first ingestion day AlphaDesk therefore builds its own point-in-time history.
-2. **No true PIT fundamentals for Europe** from any affordable provider. Historical European
-   fundamentals before ingestion starts are *reconstructed*, not point in time. Mitigation: a strict,
-   documented availability rule (below) and a flag on every such row, so backtests can exclude or
-   stress-test them. The truly PIT alternative (LSEG) is institutional and unpriced.
-3. **Data is aggregated (VWAP from 100+ sources), not exchange feeds.** Mitigation: check B6
-   compares closes with official exchange closes.
-4. **Thin corporate-action dates outside the US/Canada.** Declaration dates may be missing; then
-   `corporate_actions.available_at` uses a conservative rule (below).
-5. **No SLA on personal plans**, payments non-refundable. Mitigation: monthly billing during the
-   test; an annual plan only after the test passes.
-6. **Licence**: personal use only. AlphaDesk may not show data, rankings or signals to anyone else.
-   This matches the existing non-goal, but must stay true.
+Until the owner decides, the price adapter is designed but not built, and nothing depends on it.
 
 ## Provider-independent adapter architecture
 
-Respects the Phase 2 schema: everything ends up in the existing tables (`daily_prices`,
-`corporate_actions`, `fundamentals`, `fx_rates`, `exchange_trading_days`, `instrument_listings`,
-`instrument_identifiers`, `data_quality_events`). The quant engine reads only those tables and the
-normalized models; it never imports a provider module (already a rule in CLAUDE.md §7).
+Unchanged in principle from the first version, and respects the Phase 2 schema: everything ends up
+in the existing tables (`daily_prices`, `corporate_actions`, `fundamentals`, `fx_rates`,
+`exchange_trading_days`, `instrument_listings`, `instrument_identifiers`, `data_quality_events`).
+The quant engine reads only those tables and the normalized models and never imports a provider
+module (CLAUDE.md §7). AlphaDesk is **not** bound to Yahoo: a price source is one adapter among
+several and can be replaced without touching the quant engine.
 
 ```
-             ┌─────────────── provider-specific ───────────────┐   ┌──────── provider-independent ────────┐
- Provider ─▶ │ Client          RawStore          Mapper        │ ─▶│ Ingestion service  ─▶  Supabase       │ ─▶ Quant engine
- HTTP API    │ (auth, rate     (append-only      (pure: raw ──▶│   │ (calendar first,       (Phase 2       │    (reads normalized
-             │  limit, retry)   raw payloads)     normalized)  │   │  revisions, DQ checks)  tables)       │     data only)
+             ┌─────────────── source-specific ─────────────────┐   ┌──────── source-independent ──────────┐
+ Source   ─▶ │ Client          RawStore          Mapper        │ ─▶│ Ingestion service  ─▶  Supabase       │ ─▶ Quant engine
+ (free)      │ (limits,        (append-only      (pure: raw ──▶│   │ (calendar first,       (Phase 2       │    (reads normalized
+             │  User-Agent)     raw payloads)     normalized)  │   │  revisions, DQ checks)  tables)       │     data only)
              └─────────────────────────────────────────────────┘   └───────────────────────────────────────┘
 ```
 
-### Layers
-
-1. **Client** (`providers/<name>/client.py`): the only code that knows URLs, keys and limits.
-   Keys from server-side settings (`QUANT_API_EODHD_API_KEY`, never in the web app). Handles 429 and
-   retries with backoff. Returns a `RawPayload`: provider, endpoint, parameters (key removed), HTTP
-   status, body bytes, SHA-256, `fetched_at`.
+1. **Client** (`providers/<name>/client.py`): the only code that knows URLs and limits. Respects
+   each source's published rate limit (SEC: ≤ 10 requests/s with an identifying User-Agent from
+   server-side settings). Never retries around a block, a CAPTCHA or a robots rule; a block is
+   reported as `DataUnavailableError` and a data-quality event. Returns a `RawPayload`: source,
+   endpoint, parameters, HTTP status, body bytes, SHA-256, `fetched_at`.
 2. **RawStore**: keeps every `RawPayload` unchanged and append-only, so any normalized row can be
-   traced to the exact response and re-parsed if a mapper bug is found. Proposed for Phase 3B: a
-   private storage location (Supabase Storage bucket without public access, or a server-side
-   directory) for bodies plus a metadata table `raw_payloads` (requires a new migration and the
-   owner's approval). Raw data never reaches the browser.
-3. **Mapper** (`providers/<name>/mapper.py`): pure, deterministic function `RawPayload → list of
-   normalized models`, unit-tested with recorded synthetic fixtures. All provider quirks live here:
-   symbol formats (`VOD.LSE`), GBX vs GBP, which columns are adjusted, field names, date formats.
+   traced to the exact response and re-parsed after a mapper fix. Location: a private server-side
+   store (proposed for Phase 3B, needs a migration for a `raw_payloads` metadata table and the
+   owner's approval). Raw data never reaches the browser and is never redistributed.
+3. **Mapper** (`providers/<name>/mapper.py`): pure, deterministic `RawPayload → normalized models`,
+   unit-tested with synthetic fixtures. All source quirks live here: symbol suffixes (`.OL`, `.ST`,
+   `.CO`, `.HE`, `.L`), GBX vs GBP, Yahoo's split-adjusted OHLC, XBRL concept names, SDMX unit
+   multipliers.
 4. **Normalized models** (`app/models/market.py`, extended in Phase 3B): every record carries
-   - `source` and `fetched_at` (already present in `Provenance`), plus `raw_payload_id`;
-   - `available_at` and how it was determined (`availability_basis`, see below);
-   - the listing: MIC + provider symbol, resolved to `instrument_listings.id`;
-   - `currency` and `quote_unit` (GBX ≠ GBP);
-   - `price_basis` = `raw` for stored prices (provider-adjusted values only for reconciliation);
-   - for corporate actions: ex-date, ratio/amount unadjusted, declaration date if any.
-5. **Ingestion services** (provider-independent): load the exchange calendar first (prices are
-   rejected without it), then prices and actions; compare with the current DB row; unchanged → skip;
-   changed → insert a new revision with `correction_reason = 'provider correction detected'` and
-   `available_at = fetched_at`; run data-quality checks and write `data_quality_events`. Never update
-   or delete (the database enforces this).
-6. **Provider symbols**: stored as `instrument_identifiers` with `id_type = 'provider'` and
-   `provider = 'eodhd'` (already supported by Phase 2), so switching provider means adding a second
-   mapping, not changing instrument identity.
-7. **Provider selection**: configuration per data type (prices, corporate actions, fundamentals, FX,
-   calendars). Swapping a provider = new client + mapper + symbol mappings; the ingestion services,
-   database and quant engine stay unchanged. Two providers can run side by side for reconciliation.
+   `source`, `fetched_at`, `raw_payload_id`, `available_at` and its **availability precision**
+   (below), the listing (MIC + source symbol → `instrument_listings.id`), `currency` and
+   `quote_unit`, and the price basis (`raw` or `reconstructed_raw`).
+5. **Ingestion services**: load the exchange calendar first (prices are rejected without it),
+   then prices and actions; compare with the current row; unchanged → skip; changed → new revision
+   with `correction_reason = 'source correction detected'` and `available_at = fetched_at`; run
+   data-quality checks and write `data_quality_events`. Never update or delete.
+6. **Source symbols**: `instrument_identifiers` with `id_type = 'provider'` and `provider = 'yahoo'`
+   (or `'stooq'`, `'sec_cik'`). Changing source means adding a mapping, not changing identity.
+7. **Source selection**: configuration per data type. Two sources can run side by side for
+   reconciliation. Swapping a source = new client + mapper + symbol mappings.
 
-### Availability rules (`available_at`)
+### Handling Yahoo's split-adjusted history (if Yahoo is approved)
+
+Yahoo does not document unadjusted historical OHLC. AlphaDesk would:
+- store **forward** daily bars as fetched shortly after each close (no later split applied yet:
+  raw by construction), `price_basis = raw`;
+- for **history**, multiply the split-adjusted OHLC back by the cumulative split factor after each
+  date, using the split list, and flag those rows `reconstructed_raw` (availability
+  `reconstructed`). Test B7 must pass first;
+- never store Yahoo's `Adj Close` as a fact; AlphaDesk derives its own adjusted series from
+  `corporate_actions` (Phase 2 design).
+
+## Availability metadata
+
+Every time-series row gets an availability precision. It records how `available_at` (or
+`published_at`) was determined, so no date is ever presented as an exact time.
+
+| Precision | Meaning | How `available_at` is set | Used as verified PIT? |
+| --- | --- | --- | --- |
+| `exact_timestamp` | Source states date and time (SEC acceptance time, OAM announcement time) | That time (SEC: next business day if after 17:30 ET) | Yes |
+| `date_only` | Source states only a date | Not an invented time: the row becomes usable from the close of the first trading session **after** that date on the primary exchange (conservative, because a same-day release may have come after the close) | Yes, with a one-session delay |
+| `first_observed` | No publication time; AlphaDesk saw it first at `fetched_at` | `fetched_at` | Yes (it was certainly known then) |
+| `reconstructed` | Derived by a documented rule (statutory deadline, reverse split adjustment, backfill rule) | The rule's result | **No**: flagged, excluded from verified PIT backtests, reported separately |
+| `unknown` | No reliable basis | Not usable for any point-in-time analysis | **No** |
+
+Rules per data type:
 
 | Data | Live ingestion | Historical backfill |
 | --- | --- | --- |
-| Daily price | `fetched_at` (≥ session close, enforced by DB) | `session_close_at` + measured provider delay (test B8), documented as `availability_basis = 'backfill_rule'` |
-| Price correction found on re-fetch | `fetched_at` | — |
-| Corporate action | declaration date at session close if present, else `fetched_at` | declaration date if present; otherwise the open of the ex-date session (the latest moment the action was certainly public), flagged `reconstructed` |
-| US fundamental | EDGAR acceptance time | EDGAR acceptance time |
-| European fundamental | `fetched_at` of first sighting | provider `filing_date` if plausible (after period end, before first sighting); else the statutory deadline (annual: period end + 4 months; half-year: + 3 months), flagged `reconstructed` |
-| FX rate | Norges Bank publication (~16:00 CET) of that day | same rule from the series history |
+| Daily price | `first_observed` (`fetched_at` ≥ session close, enforced by DB) | `reconstructed`: session close + measured delay (B9) |
+| Price correction found on re-fetch | `first_observed` | — |
+| Corporate action | announcement time if known (`exact_timestamp`/`date_only`), else `first_observed` | announcement date if known; otherwise the open of the ex-date session, `reconstructed` |
+| US fundamental | SEC acceptance time, `exact_timestamp` | same |
+| European fundamental | OAM announcement time if found; else `first_observed` | OAM time if found; else filing date (`date_only`) if the source gives one; else the statutory deadline (annual: period end + 4 months; half-year: + 3 months), `reconstructed` |
+| FX rate (Norges Bank) | `first_observed` | `reconstructed`: published ~16:00 CET; rule time and margin set from test E2 |
 
-Rows using a reconstructed rule are flagged so backtests can report their share and run with or
-without them. Storing that flag on `fundamentals`/`corporate_actions` needs a small additive
-migration in Phase 3B (owner approval required).
+**Storage:** the Phase 2 schema has no column for availability precision. Storing it needs a small
+additive migration in Phase 3B (owner approval). Until then, no `date_only`, `reconstructed` or
+`unknown` row is ingested, so nothing unflagged can look like verified PIT data.
 
-### What stays unchanged
+## Data-quality flags for the Quant Engine and Screener
 
-No change to Phase 2 tables is needed to start. Additive Phase 3B migrations proposed (each needs
-approval): `raw_payloads` metadata table, and an `availability_basis` column where backfill rules
-apply. The quant engine, scoring interfaces and web app are unaffected.
+Flags are computed per instrument and date from stored data, never repaired silently. Detected
+issues are written as `data_quality_events`; per-score flags need a Phase 3B/4 migration.
+
+| Flag | Raised when |
+| --- | --- |
+| `price_licence_unresolved` | Price rows come from a source whose terms are unresolved |
+| `price_reconstructed_raw` | Raw history was derived from split-adjusted data |
+| `price_gaps` | Missing sessions vs the calendar above a threshold |
+| `price_stale` | No new bar for an open session |
+| `corporate_actions_unverified` | Splits/dividends from one source only, or announcement date missing |
+| `fundamentals_missing` | No usable fundamental data (e.g. Swiss companies, missing ESEF) |
+| `fundamentals_annual_only` | Only annual data; age of the latest report shown |
+| `fundamentals_availability_reconstructed` | Latest fundamentals use a reconstructed availability |
+| `universe_survivorship_risk` | Date before AlphaDesk's first universe snapshot |
+| `fx_missing` | No Norges Bank rate for the needed date and currency |
+| `identity_unconfirmed` | Symbol-to-company mapping not confirmed (A3) |
+
+Each instrument gets a data-quality tier from its flags: **A** (no material flags), **B** (usable,
+flagged) or **C** (insufficient; not ranked). The screener shows the tier and flags next to every
+candidate and by default ranks only tiers A and B. A tier-C instrument is never shown as a
+candidate.
+
+## Consequences for the scoring modules (Phase 4)
+
+| Module | Data used | Consequence of free data |
+| --- | --- | --- |
+| Trend | Raw prices + AlphaDesk's own split-adjusted series | Blocked until the price question is decided. Reconstructed history flagged |
+| Momentum | Total-return series (prices + dividends) | Dividend errors outside the US are possible (Yahoo docs); dividends must be checked (C2) |
+| Relative Strength | Instrument vs benchmark | Benchmark computed internally from the stored universe (e.g. equal-weight per region), so no separate index source is needed. Index levels from Yahoo would have the same licence issue |
+| Fundamental Quality | US: EDGAR. Europe: annual ESEF/UKSEF | Missing data gives **no score** (`NULL` + reason), never a neutral or high value. Companies with full data are not compared with companies without data unflagged: the score carries its coverage (which metrics were available) and the screener shows it. European scores use annual data only and show the report's age |
+| Volume | Daily volume | European volumes may be primary-exchange only (B8). Use volume relative to the same listing's own history, never absolute volumes across markets |
+| Risk Quality | Prices (volatility, drawdown) | Same dependency on prices as Trend |
+| Technical indicators | Computed internally | No external indicator source; inputs are stored prices only |
+
+With the owner's fundamental weight (default 15 %, D-017), a missing Fundamental Quality score must
+not be silently re-weighted away: the composite is either marked "without fundamentals" or not
+computed. The exact rule is decided when the modules are specified (Phase 4).
+
+## Cost and licence requirements (absolute)
+
+- 0 NOK. No paid sources, paid APIs, subscriptions, data licences or trials that require payment.
+- No hidden costs and no mandatory subscription for normal operation.
+- No dependence on a paid provider for normal operation.
+- Free access ≠ permission. Automated retrieval and permanent private storage must each be allowed
+  by the source's terms, or the source is an unresolved risk and not a mandatory dependency.
+- Personal, non-commercial use only. AlphaDesk never shows source data, rankings or signals to
+  anyone else.
+
+## What stays unchanged
+
+No change to the Phase 2 schema in this phase. Proposed additive Phase 3B migrations (each needs
+approval): `raw_payloads` metadata table; an availability-precision column where it applies; new
+values in the `data_source` domain (today only `fmp`, `eodhd`, `sec_edgar`, `fx_provider`,
+`manual`, `derived`), for example `yahoo`, `norges_bank`, `ecb`, `esef`; per-score data-quality
+flags. The `.env.example` entries for FMP and EODHD keys become obsolete and are removed in Phase
+3B (code/config change, not part of this documents-only phase).
 
 ## Decision requested
 
-1. **Approve Phase 3B: provider test execution** as described in the test plan: free sources
-   (SEC EDGAR, Norges Bank, ECB) and the EODHD free key first, then **one paid month of EODHD
-   All-in-One (USD 99.99, non-refundable)**.
-2. **Optional**: ask FMP in writing whether private permanent storage is allowed under personal
-   plans. Without a clear yes, FMP stays excluded.
-3. After the test results: final provider selection (DECISION_LOG entry), then the ingestion
-   implementation.
+1. **Approve D-030** (0 NOK permanent, US + all Europe) as recorded in the decision log.
+2. **Choose the price option** (A recommended, B or C).
+3. **Approve Phase 3B part 1**: test execution for the clean free sources (SEC EDGAR, Norges Bank,
+   filings.xbrl.org, manual calendar entry) per the test plan, and reading the remaining terms
+   (ECB, FCA Acceptable Use Policy, OAMs, Stooq).
+4. After the results: final source selection per data type (DECISION_LOG entry), then the
+   ingestion implementation.
 
-Nothing will be purchased, connected or implemented before the owner approves.
+Nothing will be connected, downloaded or implemented before the owner approves.
