@@ -44,8 +44,9 @@ select tests.ok((select count(*) from public.instrument_listings where instrumen
   'delisted instrument keeps its listing history');
 select tests.throws($$ update public.instruments set delisted_on = null where id = '00000000-0000-0000-0000-0000000000f2' $$,
   '23514', 'delisting reason without delisting date is rejected');
+-- ON DELETE RESTRICT reports 23503 on PostgreSQL 16 and 23001 (restrict_violation) on newer versions.
 select tests.throws($$ delete from public.instruments where id = '00000000-0000-0000-0000-0000000000f2' $$,
-  '23503', 'instrument with listings cannot be deleted');
+  '23503|23001', 'instrument with listings cannot be deleted');
 
 -- Identifiers: ISIN format and one owner per period.
 insert into public.instrument_identifiers (instrument_id, id_type, id_value, valid_from, source, fetched_at)

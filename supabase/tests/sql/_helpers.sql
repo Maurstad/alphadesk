@@ -13,6 +13,7 @@ end;
 $$;
 
 -- Run p_sql as the current role and require it to fail with SQLSTATE p_state (or any error if null).
+-- p_state may list alternatives separated by '|' where PostgreSQL versions differ.
 create or replace function tests.throws(p_sql text, p_state text, p_message text)
 returns void language plpgsql as $$
 declare
@@ -26,7 +27,7 @@ begin
   if got is null then
     raise exception 'FAIL: % (statement succeeded, expected error %)', p_message, coalesce(p_state, 'any');
   end if;
-  if p_state is not null and got <> p_state then
+  if p_state is not null and not (got = any (string_to_array(p_state, '|'))) then
     raise exception 'FAIL: % (expected SQLSTATE %, got %)', p_message, p_state, got;
   end if;
   raise notice 'ok - %', p_message;
