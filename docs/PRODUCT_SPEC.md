@@ -69,6 +69,6 @@ third parties; displaying provider data to other users (licensing).
 
 1. ~~Fundamental quality as a separate gate?~~ Decided: no gate; the owner can set its weight
    (0–50 %, default 15 %), see DECISION_LOG D-017.
-2. Data provider choice and budget (before Phase 2).
+2. Data provider choice and budget (before Phase 3 – Market data).
 3. Risk policy values (risk per trade, max position weight, sector caps, drawdown rules).
 4. Hosting and accounts.

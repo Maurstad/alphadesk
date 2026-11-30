@@ -56,10 +56,25 @@ TypeScript (`src/generated/quant-api.ts`) via `pnpm contracts:generate`. A pytes
 the committed schema is stale.
 
 ### supabase
-Migrations (`supabase/migrations`) define all tables, constraints and RLS. `seed.sql` holds
-reference data only and runs only locally. `scripts/test-migrations.sh` applies everything to a
-throwaway PostgreSQL with a test-only stand-in for Supabase's `auth` schema and runs
-`supabase/tests/rls_test.sql`.
+Migrations (`supabase/migrations`) define all tables, constraints and RLS; the data model is
+described in `docs/DATA_MODEL.md`. `seed.sql` holds reference data only and runs only locally.
+
+Phase 2 principles enforced in the database itself (not only in application code):
+- **Identity**: `instruments` is the permanent id; tickers and exchanges live in
+  `instrument_listings` with validity periods; identifiers in `instrument_identifiers`.
+- **Append-only raw data**: prices, corporate actions, FX rates, index levels and fundamentals
+  cannot be updated or deleted. Corrections are new revisions with a reason; the view
+  `raw_data_revisions` is the audit trail.
+- **Point in time**: `available_at`/`published_at` on raw data, as-of functions, adjusted price
+  series with a knowledge cutoff, and `data_cutoff_at` on every analysis output.
+- **Reproducibility**: immutable model versions with a config hash; scores store their weights
+  and the user's fundamental weight.
+
+Tests: `scripts/test-migrations.sh` applies everything to a throwaway PostgreSQL with a
+test-only stand-in for Supabase's `auth` schema, then runs `scripts/run-db-tests.sh`
+(`supabase/tests/sql/*.sql`, each file in its own rolled-back transaction) and an upgrade test.
+The CI job `supabase` repeats the SQL tests on a real local Supabase stack and runs
+`supabase/tests/integration/rls.test.mjs` (two real Auth users, PostgREST).
 
 ## Design system
 

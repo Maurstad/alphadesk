@@ -68,3 +68,58 @@ decimals, residual to Trend; see `composite_weights` in `app/scoring/weights.py`
 fundamentals off. No separate fundamental gate. Phase 1 offers a preview on the Settings page
 and `GET /v1/models/scoring?fundamental_weight=`; saving the choice per user needs sign-in and a
 settings table (Phase 2). When scores are stored, the weight used must be recorded with them.
+
+## 2026-12-01 — Phase 2: database and data model
+
+Approved by the owner on 2026-11-30 (plan: Phase 2 plan document; decisions 1–3 and
+requirements A–E).
+
+**D-018 Instrument identity separate from tickers.** `instruments` is the permanent id;
+`instrument_listings` (exchange, symbol, currency, quote unit, validity period) and
+`instrument_identifiers` (ISIN, FIGI, ... with validity) hold what can change. Migration 0008
+moves `symbol`, `exchange_id`, `isin`, `currency` and `external_ids` out of `instruments`.
+This is a **destructive change approved by the owner** on the condition that no data is lost.
+Data migration plan: copy every row into the new tables first, verify in the same transaction
+that every old value exists in the new tables, abort otherwise, then drop the columns. Verified
+by the upgrade test in `scripts/test-migrations.sh`. No production database existed at the time.
+
+**D-019 Real Supabase testing in GitHub Actions.** Docker is not available in the development
+environment, so a CI job starts a local Supabase stack, runs the SQL tests on it, and tests RLS
+with two real users through Supabase Auth and PostgREST (`supabase/tests/integration`). Uses
+Node's built-in `fetch` and test runner: no new dependency (supabase-js was not needed).
+Supersedes the open item in D-013.
+
+**D-020 Backtest runs are private per user.** The creator owns the run; others cannot read or
+change it. Users may create and edit drafts; status, results and timing are written only by the
+server. Finished runs are frozen.
+
+**D-021 Append-only raw data with revisions.** Prices, corporate actions, FX rates and index
+levels: UPDATE/DELETE blocked by triggers; a correction is a new row (`revision`,
+`supersedes_id`, `correction_reason`), the old row is kept and marked not current. Fundamentals
+keep their existing restatement model (new row, later `published_at`, now linked and with a
+reason). `raw_data_revisions` shows previous value, new value, source, fetch time, availability
+time and reason (requirement C).
+
+**D-022 Adjusted prices as point-in-time series (requirement A).** Raw prices are never
+adjusted in place. A split or total-return series records its `as_of_date`, knowledge cutoff,
+method version and the exact corporate actions applied; triggers reject actions or price
+revisions that were not yet available. Historical backtests must use the series built as of
+their own date, not the latest adjusted history.
+
+**D-023 GBX is a quote unit, not a currency (requirement E).** `currency_code` rejects GBX/ZAC/
+ILA. Listings and prices carry `quote_unit` and a generated `quote_divisor`; prices are stored as
+quoted. Every currency conversion is recorded in `fx_conversions` with the exact rate row, its
+observation time and source.
+
+**D-024 Reproducible outputs (requirement D).** Model versions get a parent link, a config hash
+(duplicates rejected) and status rules (draft → active → retired, never deleted). Stored scores
+record the full weight set, the user's fundamental weight and a data cutoff; universe snapshots,
+regimes and signals record a data cutoff. All outputs are immutable.
+
+**D-025 User settings table.** `user_settings.fundamental_weight` (0–0.50, default 0.15), owner
+only. Completes the "save per user" part of D-017 at the database level; the web form is wired
+up together with sign-in.
+
+**D-026 Least-privilege functions.** No function in `public` is executable by anon. Only the
+as-of/resolve helpers and `owns_portfolio` are granted to authenticated users.
+`owns_portfolio` stays the only SECURITY DEFINER function. A catalog test enforces this.

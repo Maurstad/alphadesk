@@ -3,9 +3,10 @@
 **Quantitative Equity Intelligence** — a private, long-only decision-support platform for US and
 European mid- and large-cap equities (1–6 month horizon, NOK base currency, manual execution only).
 
-> Status: **Phase 1 – foundation.** The application shell, API skeleton, database schema and
-> documentation exist. No market data provider is connected, no scores or signals are computed,
-> and every screen shows honest empty states. Nothing is deployed.
+> Status: **Phase 2 – database & data model.** The application shell, API skeleton, the full
+> point-in-time database schema (with RLS) and documentation exist. No market data provider is
+> connected, no scores or signals are computed, and every screen shows honest empty states.
+> Nothing is deployed.
 
 ## Repository layout
 
@@ -55,6 +56,14 @@ pnpm dlx supabase start      # starts local Postgres/Auth and applies migrations
 pnpm dlx supabase status     # prints the local URL and anon key for apps/web/.env.local
 ```
 
+With a local stack running, the same database tests run against it:
+
+```bash
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres bash scripts/run-db-tests.sh
+SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=... SUPABASE_SERVICE_ROLE_KEY=... \
+  node --test supabase/tests/integration/   # two real users through Auth + PostgREST (local only)
+```
+
 ## Quality checks
 
 ```bash
@@ -66,7 +75,8 @@ pnpm test             # Vitest
 pnpm build            # production build
 pnpm test:e2e         # Playwright, desktop + mobile (run after build;
                       # first time: pnpm --filter @alphadesk/web exec playwright install chromium)
-bash scripts/test-migrations.sh   # migrations + RLS on a throwaway local PostgreSQL
+bash scripts/test-migrations.sh   # migrations + SQL tests (RLS, point in time, revisions) on a
+                                  # throwaway local PostgreSQL; never touches a remote database
 pnpm contracts:generate           # after changing API schemas
 ```
 
