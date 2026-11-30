@@ -71,7 +71,7 @@ jobs:
           SUPABASE_URL: ${{ env.API_URL }}
           SUPABASE_ANON_KEY: ${{ env.ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
-        run: node --test supabase/tests/integration/
+        run: node --test supabase/tests/integration/*.test.mjs
       - name: Stop Supabase
         if: always()
         run: supabase stop --no-backup

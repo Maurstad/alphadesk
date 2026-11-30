@@ -61,7 +61,7 @@ With a local stack running, the same database tests run against it:
 ```bash
 DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres bash scripts/run-db-tests.sh
 SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=... SUPABASE_SERVICE_ROLE_KEY=... \
-  node --test supabase/tests/integration/   # two real users through Auth + PostgREST (local only)
+  node --test supabase/tests/integration/*.test.mjs   # two real users through Auth + PostgREST (local only)
 ```
 
 ## Quality checks
