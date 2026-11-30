@@ -44,3 +44,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/test-migrations.sh
+
+  # Real Supabase stack (local, inside the CI runner): migrations + seed applied by the CLI,
+  # SQL tests against Supabase's own Postgres, then RLS through Supabase Auth + PostgREST with
+  # two real users. Nothing here touches a hosted Supabase project.
+  supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Start local Supabase (applies migrations and seed)
+        run: supabase start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta
+      - name: Export local stack settings
+        run: |
+          supabase status -o env \
+            | sed -n -E 's/^(API_URL|ANON_KEY|SERVICE_ROLE_KEY|DB_URL)="?([^"]*)"?$/\1=\2/p' >> "$GITHUB_ENV"
+      - name: SQL tests on Supabase Postgres
+        run: DATABASE_URL="$DB_URL" bash scripts/run-db-tests.sh
+      - name: RLS through Auth + PostgREST (two users)
+        env:
+          SUPABASE_URL: ${{ env.API_URL }}
+          SUPABASE_ANON_KEY: ${{ env.ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
+        run: node --test supabase/tests/integration/
+      - name: Stop Supabase
+        if: always()
+        run: supabase stop --no-backup
