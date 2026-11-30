@@ -1,0 +1,353 @@
+{
+  "components": {
+    "schemas": {
+      "DataSource": {
+        "description": "Identifies where a record came from. `DEMO_FIXTURE` is never production data.",
+        "enum": [
+          "fmp",
+          "eodhd",
+          "sec_edgar",
+          "fx_provider",
+          "manual",
+          "demo_fixture"
+        ],
+        "title": "DataSource",
+        "type": "string"
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "request_id"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "description": "Every error returned by the API has this shape.",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "properties": {
+          "base_currency": {
+            "title": "Base Currency",
+            "type": "string"
+          },
+          "database_configured": {
+            "title": "Database Configured",
+            "type": "boolean"
+          },
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderStatus"
+            },
+            "title": "Providers",
+            "type": "array"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "service": {
+            "const": "alphadesk-quant-api",
+            "title": "Service",
+            "type": "string"
+          },
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "service",
+          "version",
+          "environment",
+          "server_time",
+          "base_currency",
+          "database_configured",
+          "providers"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "ProviderCapability": {
+        "enum": [
+          "daily_prices",
+          "fundamentals",
+          "fx_rates",
+          "corporate_actions"
+        ],
+        "title": "ProviderCapability",
+        "type": "string"
+      },
+      "ProviderStatus": {
+        "description": "Public, non-secret description of a provider's state.",
+        "properties": {
+          "capabilities": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderCapability"
+            },
+            "title": "Capabilities",
+            "type": "array"
+          },
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "implemented": {
+            "title": "Implemented",
+            "type": "boolean"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DataSource"
+          }
+        },
+        "required": [
+          "source",
+          "display_name",
+          "capabilities",
+          "configured",
+          "implemented"
+        ],
+        "title": "ProviderStatus",
+        "type": "object"
+      },
+      "ScoreModuleKey": {
+        "enum": [
+          "trend",
+          "momentum",
+          "relative_strength",
+          "fundamental_quality",
+          "volume",
+          "risk_quality"
+        ],
+        "title": "ScoreModuleKey",
+        "type": "string"
+      },
+      "ScoringModelResponse": {
+        "properties": {
+          "fundamental_weight": {
+            "title": "Fundamental Weight",
+            "type": "string"
+          },
+          "fundamental_weight_default": {
+            "title": "Fundamental Weight Default",
+            "type": "string"
+          },
+          "fundamental_weight_max": {
+            "title": "Fundamental Weight Max",
+            "type": "string"
+          },
+          "fundamental_weight_min": {
+            "title": "Fundamental Weight Min",
+            "type": "string"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/components/schemas/ScoringModuleDefinition"
+            },
+            "title": "Modules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "model_version",
+          "fundamental_weight",
+          "fundamental_weight_default",
+          "fundamental_weight_min",
+          "fundamental_weight_max",
+          "modules"
+        ],
+        "title": "ScoringModelResponse",
+        "type": "object"
+      },
+      "ScoringModuleDefinition": {
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/ScoreModuleKey"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "not_implemented",
+              "implemented"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "weight",
+          "status"
+        ],
+        "title": "ScoringModuleDefinition",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "AlphaDesk Quant API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "description": "Liveness and configuration status. Never returns secrets.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error or data unavailable"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/v1/models/scoring": {
+      "get": {
+        "description": "Describe the composite scoring model. No scores are computed in Phase 1.",
+        "operationId": "scoring_model_v1_models_scoring_get",
+        "parameters": [
+          {
+            "description": "Fundamental Quality weight as a fraction (0 to 0.50, step 0.01).",
+            "in": "query",
+            "name": "fundamental_weight",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 0.5,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "default": "0.15",
+              "description": "Fundamental Quality weight as a fraction (0 to 0.50, step 0.01).",
+              "title": "Fundamental Weight"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoringModelResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client error"
+          },
+          "5XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Server error or data unavailable"
+          }
+        },
+        "summary": "Scoring Model",
+        "tags": [
+          "models"
+        ]
+      }
+    }
+  }
+}

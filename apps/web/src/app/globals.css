@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+/*
+ * AlphaDesk design tokens. Dark-first institutional palette.
+ * Positive/negative colors are deliberately muted; never use them decoratively.
+ */
+:root {
+  --background: #0d0e10;
+  --surface: #131518;
+  --surface-raised: #181b1f;
+  --border: #23262b;
+  --border-strong: #2f343a;
+  --foreground: #e2e4e7;
+  --muted: #8a9099;
+  --faint: #5d636c;
+  --accent: #6f8fbf;
+  --accent-foreground: #0d0e10;
+  --positive: #4a9d6f;
+  --negative: #c25b56;
+  --warning: #c3a14a;
+  --demo: #a07fd0;
+  --radius: 3px;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-warning: var(--warning);
+  --color-demo: var(--demo);
+  --radius-sm: 2px;
+  --radius-md: var(--radius);
+  --radius-lg: 4px;
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  --font-mono:
+    ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html,
+  body {
+    background: var(--background);
+    color: var(--foreground);
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

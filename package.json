@@ -1,0 +1,22 @@
+{
+  "name": "alphadesk",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AlphaDesk - Quantitative Equity Intelligence (monorepo root)",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev:web": "pnpm --filter @alphadesk/web dev",
+    "dev:api": "cd apps/quant-api && uv run uvicorn app.main:app --reload --port 8000",
+    "build": "pnpm --filter @alphadesk/web build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter @alphadesk/web test:e2e",
+    "test:api": "cd apps/quant-api && uv run pytest",
+    "contracts:generate": "node scripts/generate-contracts.mjs",
+    "check": "node scripts/check-all.mjs"
+  }
+}
