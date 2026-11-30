@@ -69,6 +69,7 @@ web (reads via user session + RLS; reads API status via server-side fetch).
   Pydantic (API). Fail closed.
 - Add a dependency only when it removes real complexity; record why in `docs/DECISION_LOG.md`.
 - Pin exact versions in `package.json`; keep `pnpm-lock.yaml` and `uv.lock` committed.
+- Charts: use the `lightweight-charts` skill in `.claude/skills/` (v5 API, client-only in Next.js).
 - UI language is English. Design: dark, dense, restrained (see `docs/ARCHITECTURE.md#design-system`).
   No gradients, decorative animation, oversized headings or large rounded cards.
 

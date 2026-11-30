@@ -50,3 +50,11 @@ test-only `auth` stand-in. Must also be verified on a real local Supabase stack.
 **D-014 System fonts.** No web-font download at build time (works offline and in restricted CI).
 
 **D-015 CI on GitHub Actions** runs Python, web and database checks on pull requests. No deploy.
+
+## 2026-11-30 — Lightweight Charts agent skills
+
+**D-016 Added TradingView's official Lightweight Charts skills** (`lightweight-charts`,
+`lightweight-charts-plugin-authoring`) at the owner's request via
+`npx skills add tradingview/lightweight-charts`. Installed as copies in `.claude/skills/`, pinned
+in `skills-lock.json` (upstream commit `cd3aba9`). Reviewed before commit: documentation and
+v5 API guidance only. Update with `npx skills update`, and review the diff before committing.

@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "skills": {
+    "lightweight-charts": {
+      "source": "tradingview/lightweight-charts",
+      "commit": "cd3aba9b3dcb84782398eb9a8aa12bd07f414022",
+      "sourceType": "github",
+      "skillPath": ".github/skills/lightweight-charts/SKILL.md",
+      "computedHash": "1c7658cf601b98c2f0c0be78c13d63aedba7aa63e48754634cee97e816856304",
+      "installMode": "copy"
+    },
+    "lightweight-charts-plugin-authoring": {
+      "source": "tradingview/lightweight-charts",
+      "commit": "cd3aba9b3dcb84782398eb9a8aa12bd07f414022",
+      "sourceType": "github",
+      "skillPath": ".github/skills/lightweight-charts-plugin-authoring/SKILL.md",
+      "computedHash": "c09e1d2357750c1afb87e8a9c7b16b6baa58cc41eaaba55f621f83d5e2a6e2a5",
+      "installMode": "copy"
+    }
+  }
+}
