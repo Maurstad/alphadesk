@@ -1,6 +1,7 @@
 -- TEST-ONLY: minimal stand-in for the Supabase platform objects that the migrations use,
 -- so migrations and RLS can be verified on plain PostgreSQL (CI or a machine without Docker).
 -- NEVER run this against a Supabase project; real Supabase provides these objects.
+-- It does NOT emulate Supabase Auth, PostgREST or JWT verification: see the real-Supabase job.
 
 do $$ begin
   if not exists (select from pg_roles where rolname = 'anon') then create role anon nologin; end if;
@@ -8,6 +9,8 @@ do $$ begin
   if not exists (select from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if;
 end $$;
 
+create schema if not exists extensions;
+grant usage on schema extensions to anon, authenticated, service_role;
 create schema if not exists auth;
 create table if not exists auth.users (id uuid primary key, email text);
 

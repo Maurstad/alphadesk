@@ -27,4 +27,31 @@ for f in "$ROOT"/supabase/migrations/*.sql; do
   "${PSQL[@]}" -f "$f"
 done
 "${PSQL[@]}" -f "$ROOT/supabase/seed.sql"
-"${PSQL[@]}" -f "$ROOT/supabase/tests/rls_test.sql"
+PG_BIN="$PG_BIN" DATABASE_URL="postgresql://postgres@localhost:$PORT/postgres?host=$WORK" \
+  bash "$ROOT/scripts/run-db-tests.sh"
+
+# Upgrade test for 0008: data that existed under the Phase 1 schema must survive the move of
+# ticker/exchange/ISIN/currency into the history tables (owner's condition for approving the drop).
+echo "upgrade test: Phase 1 data through 0008"
+"${PSQL[@]}" -c "create database upgrade_test"
+UPSQL=("$PG_BIN/psql" -h "$WORK" -p "$PORT" -U postgres -d upgrade_test -v ON_ERROR_STOP=1 -q)
+"${UPSQL[@]}" -f "$ROOT/supabase/tests/local_auth_stub.sql"
+for f in "$ROOT"/supabase/migrations/*.sql; do
+  case "$(basename "$f")" in 2026113000000[1-7]_*) "${UPSQL[@]}" -f "$f" ;; esac
+done
+"${UPSQL[@]}" -f "$ROOT/supabase/seed.sql"
+"${UPSQL[@]}" -c "insert into public.instruments (id, exchange_id, symbol, isin, name, currency, listed_on, source, fetched_at)
+  select '00000000-0000-0000-0000-0000000000c1', id, 'TESTLEGACY', 'XX0000000009', 'Synthetic legacy row', 'USD',
+         '2000-01-03', 'manual', '2000-01-03T00:00:00Z' from public.exchanges where mic = 'XNYS'"
+for f in "$ROOT"/supabase/migrations/*.sql; do
+  case "$(basename "$f")" in 2026113000000[1-7]_*) ;; *) "${UPSQL[@]}" -f "$f" ;; esac
+done
+"${UPSQL[@]}" -c "do \$\$ begin
+  if not exists (select 1 from public.instrument_listings l join public.exchanges e on e.id = l.exchange_id
+    where l.instrument_id = '00000000-0000-0000-0000-0000000000c1' and l.symbol = 'TESTLEGACY' and e.mic = 'XNYS'
+      and l.currency = 'USD' and l.valid_from = '2000-01-03' and l.valid_to is null) then
+    raise exception 'FAIL: legacy listing not migrated'; end if;
+  if not exists (select 1 from public.instrument_identifiers where instrument_id = '00000000-0000-0000-0000-0000000000c1'
+    and id_type = 'isin' and id_value = 'XX0000000009') then raise exception 'FAIL: legacy ISIN not migrated'; end if;
+end \$\$"
+echo "PASS upgrade test (no identity data lost)"
