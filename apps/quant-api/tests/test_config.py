@@ -37,3 +37,22 @@ def test_rejects_wildcard_cors() -> None:
 def test_rejects_invalid_environment() -> None:
     with pytest.raises(ValidationError):
         Settings(_env_file=None, environment="staging")  # type: ignore[call-arg]
+
+
+def test_empty_values_are_unset(monkeypatch: pytest.MonkeyPatch) -> None:
+    # `.env.example` leaves keys empty; empty must mean "not configured", not an empty secret.
+    monkeypatch.setenv("QUANT_API_FMP_API_KEY", "")
+    monkeypatch.setenv("QUANT_API_SUPABASE_SERVICE_ROLE_KEY", "")
+    s = Settings(_env_file=None)  # type: ignore[call-arg]
+    assert s.fmp_api_key is None
+    assert s.supabase_service_role_key is None
+
+
+def test_env_example_parses() -> None:
+    from pathlib import Path
+
+    example = Path(__file__).resolve().parents[3] / ".env.example"
+    s = Settings(_env_file=example)  # type: ignore[call-arg]
+    assert s.environment == "development"
+    assert s.fmp_api_key is None
+    assert s.base_currency == "NOK"
