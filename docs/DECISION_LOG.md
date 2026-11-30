@@ -123,3 +123,29 @@ up together with sign-in.
 **D-026 Least-privilege functions.** No function in `public` is executable by anon. Only the
 as-of/resolve helpers and `owns_portfolio` are granted to authenticated users.
 `owns_portfolio` stays the only SECURITY DEFINER function. A catalog test enforces this.
+
+## 2026-11-30 — Phase 2 review corrections (owner review of PR #2)
+
+All three are in the new, additive migration 0018 (earlier migrations unchanged).
+
+**D-027 Analyst estimates have an explicit `available_at`.** `estimate_as_of` (what the
+consensus describes), `available_at` (when it became public) and `fetched_at` (when we retrieved
+it) are separate, with `estimate_as_of <= available_at <= fetched_at`. Point-in-time queries
+filter only on `available_at`, so an estimate published after a cutoff can never appear in a
+historical query, even if its `estimate_as_of` is earlier. Why: filtering on `estimate_as_of`
+would leak late-published snapshots backwards (look-ahead). The table held no data, so the
+NOT NULL column is safe.
+
+**D-028 Daily price availability is checked against the exchange session close.** The previous
+check only required `available_at` after midnight UTC on the trade date, which allowed a US close
+to be "available" hours before the session ended. Now a price needs an open
+`exchange_trading_days` row for its listing's exchange and `available_at >= session_close_at`
+(UTC, so timezone and early closes are handled). An open session must state its close time.
+Ingestion contract: calendar first, prices after; missing calendar = rejected, not guessed.
+Effect: Phase 3 must load exchange calendars before prices.
+
+**D-029 `execution_lag_days` counts trading sessions, not calendar days.** A Friday-close signal
+with lag 1 executes on the next open session (Monday or later), never on a weekend or holiday.
+Documented on the column; `nth_trading_session_after(exchange, date, n)` resolves the execution
+date from the calendar and returns NULL where the calendar has gaps. Phase 3 (calendars) and the
+backtesting phase must use it or the same rule.

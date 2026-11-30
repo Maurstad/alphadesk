@@ -22,7 +22,9 @@ Tests on plain PostgreSQL and on a real local Supabase stack in CI. No market da
 1. Owner chooses data provider(s) and budget; review licence terms.
 2. Implement the chosen price/fundamentals adapter and an FX adapter with recorded fixtures for tests.
 3. Ingestion jobs writing to Supabase (service role), with `data_quality_events`.
-4. Exchange calendars; corporate-action handling and adjusted series.
+4. Exchange calendars with actual session close times (incl. early closes), loaded **before**
+   prices: the database rejects a price without an open session or available before its close
+   (D-028). Corporate-action handling and adjusted series.
 5. Universe filter (market cap and liquidity in USD) with `universe_snapshots`.
 6. Connect a local or cloud Supabase project (with approval) and sign-in for the owner; save the
    fundamental weight in `user_settings` from the Settings page.
@@ -45,7 +47,8 @@ watchlist.
 
 ## Phase 7 — Backtesting
 
-Point-in-time backtester with next-day execution, costs, in/out-of-sample separation and
+Point-in-time backtester with execution on the next trading session(s) resolved from the
+exchange calendar (`execution_lag_days` = trading sessions, D-029; never weekends or holidays), costs, in/out-of-sample separation and
 `backtest_runs`; hit-rate reporting per model version.
 
 ## Phase 8 — Operations

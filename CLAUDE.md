@@ -120,7 +120,8 @@ subset) and report real results. Never skip, disable or weaken a test to get gre
   prices with `trade_date <= D`; fundamentals with `published_at` before the close of D (never
   `period_end`); index membership and corporate actions known at D.
 - Use the universe as it was on D, including companies that later delisted (no survivorship bias).
-- Signals computed at the close of D can be acted on no earlier than the next session (D+1).
+- Signals computed at the close of D can be acted on no earlier than the next **trading session**
+  of the exchange (from `exchange_trading_days`, not D+1 calendar day; see D-029).
   Backtests must model that delay and realistic costs.
 - Never tune parameters on a test period. Separate in-sample and out-of-sample periods and record
   both in `backtest_runs`.

@@ -47,7 +47,7 @@ not accepted as a currency anywhere, so it can never be confused with GBP.
 | `daily_prices` | Raw OHLCV per listing as delivered, in the listing's quote unit. `available_at`, `revision`, `supersedes_id`, `is_current`, `correction_reason` |
 | `corporate_actions` | Splits, dividends, etc. with `available_at` (when it was announced) and the same correction columns |
 | `market_index_levels` | Index closes with the same correction columns |
-| `exchange_trading_days` | Trading calendar per exchange (open/closed/early close) |
+| `exchange_trading_days` | Trading calendar per exchange (open/closed/early close). An open session must have `session_close_at` (actual close in UTC, incl. early closes) |
 | `price_adjustment_series` | One adjusted series = `adjustment_type` (`split` or `total_return`) + `as_of_date` + `knowledge_cutoff_at` + model version |
 | `price_adjustment_series_actions` | Exactly which corporate actions (and revisions) the series applied |
 | `adjusted_prices` | Adjusted OHLC with `cumulative_factor`, pointing to the raw price row used |
@@ -60,7 +60,15 @@ price revision that became available after its cutoff.
 
 **Raw data is never overwritten.** UPDATE and DELETE are blocked. A correction is a new row
 with `revision + 1`, `supersedes_id` and a required `correction_reason`; the insert trigger
-retires the previous row (`is_current = false`) and keeps it. `daily_prices_as_of(listing,
+retires the previous row (`is_current = false`) and keeps it.
+
+**Price availability follows the exchange session (0018).** A price row is accepted only if its
+listing's exchange has a calendar row for that `trade_date`, the session was open, and
+`available_at >= session_close_at`. This accounts for the exchange's timezone and early closes
+(an NYSE close at 16:00 New York is 21:00Z in winter; a value stamped 20:59Z is rejected even
+though it is after midnight UTC). Ingestion contract: load the exchange calendar first; a price
+without a calendar row cannot be verified and is rejected, never guessed. Corrections obey the
+same rule. The older `daily_prices_available_after_close` check remains as a coarse bound only. `daily_prices_as_of(listing,
 as_of_date, known_at)` returns the price history exactly as it was known at a moment.
 
 ## Currency (0010)
@@ -82,7 +90,16 @@ rate stays in `fx_rate_to_base`. A user-entered rate is allowed only as a privat
 a new row linked with `supersedes_id`, a reason, the same metric/period/source and a later
 `published_at`. `fundamentals_as_of(instrument, known_at)` returns the latest version known at
 that time, so later restatements never leak back. `fundamental_estimates` stores consensus
-snapshots by `estimate_as_of`, with `fundamental_estimates_as_of(...)`.
+snapshots with three separate times (0018):
+
+| Column | Meaning | Used for PIT filtering |
+| --- | --- | --- |
+| `estimate_as_of` | The time the consensus describes (provider snapshot) | no |
+| `available_at` | When the estimate became public to the market (`>= estimate_as_of`) | **yes** |
+| `fetched_at` | When AlphaDesk retrieved it (`>= available_at`) | no (audit) |
+
+`fundamental_estimates_as_of(instrument, known_at)` filters on `available_at <= known_at`, so an
+estimate dated March 1 but published April 15 is invisible to a query as of March 15.
 
 ## Analysis storage (0012–0014)
 
@@ -92,9 +109,17 @@ snapshots by `estimate_as_of`, with `fundamental_estimates_as_of(...)`.
 | `model_versions` | + `parent_version_id`, `config_hash` (duplicates rejected), `activated_at`/`retired_at`. Definitions immutable; status only draft → active → retired; never deleted |
 | `stock_scores` | + `weights` (all six modules, sum exactly 1), `fundamental_weight` (0–0.50, must match the weights), `data_cutoff_at`. Scores with different fundamental weights can coexist |
 | `universe_snapshots`, `market_regimes`, `trade_signals` | + `data_cutoff_at` |
-| `backtest_runs` | Private per user: config + hash, universe rule, cost model, in-sample and out-of-sample periods (must not overlap), `execution_lag_days >= 1`, status, results only when succeeded (then data cutoff and code ref are required). Finished runs are frozen |
+| `backtest_runs` | Private per user: config + hash, universe rule, cost model, in-sample and out-of-sample periods (must not overlap), `execution_lag_days >= 1` (trading sessions, see below), status, results only when succeeded (then data cutoff and code ref are required). Finished runs are frozen |
 
 All stored analysis outputs are immutable. A re-run means a new model version or date.
+
+**Execution lag is counted in trading sessions, not calendar days (0018).** A signal at the close
+of session D with `execution_lag_days = n` may execute on the n-th open session after D on the
+listing's exchange. A Friday-close signal with lag 1 executes on Monday (or the next open day
+after a holiday), never on Saturday or Sunday. `nth_trading_session_after(exchange, D, n)`
+resolves the date from `exchange_trading_days` and returns NULL if the calendar does not cover
+every day up to that session. The market-data phase loads the calendars; the backtester must use
+this function (or the same rule in the quant API) to resolve execution dates.
 
 ## Data quality and revision trail (0015)
 
@@ -118,6 +143,9 @@ availability time and reason.
 | Price corrections | New revision rows; `daily_prices_as_of(..., known_at)` |
 | Adjusted prices | Series with basis + knowledge cutoff + applied actions; look-ahead triggers |
 | Restated fundamentals | New rows with later `published_at`; `fundamentals_as_of` |
+| Analyst estimates | `available_at` (not `estimate_as_of`); `fundamental_estimates_as_of` |
+| Price availability | `available_at >= exchange session_close_at` (timezone and early closes) |
+| Execution delay | Lag in trading sessions; `nth_trading_session_after` |
 | Survivorship bias | Instruments and listings keep their end dates; `universe_snapshots` per date |
 | Ticker reuse | Listings with validity periods; `resolve_listing` by date |
 | Reproducibility | Model version + config hash + weights + fundamental weight + data cutoff on every output |
@@ -140,7 +168,7 @@ No function is executable by anon. Views use `security_invoker`.
 
 | Where | What |
 | --- | --- |
-| `scripts/test-migrations.sh` | Throwaway PostgreSQL 16 + test-only `auth` stand-in: all migrations, seed, `supabase/tests/sql/*.sql` (one file per migration area, ~190 assertions), and the 0008 upgrade test |
+| `scripts/test-migrations.sh` | Throwaway PostgreSQL 16 + test-only `auth` stand-in: all migrations, seed, `supabase/tests/sql/*.sql` (one file per migration area, ~215 assertions), and the 0008 upgrade test |
 | CI job `supabase` | Real local Supabase stack (`supabase start`): the same SQL tests on Supabase's Postgres, then `supabase/tests/integration/rls.test.mjs`: two real users created in Supabase Auth, signed in with the anon key, tested through PostgREST |
 
 The real-Supabase job runs only in GitHub Actions (no Docker in the development environment).
