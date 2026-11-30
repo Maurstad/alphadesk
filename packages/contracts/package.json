@@ -1,0 +1,20 @@
+{
+  "name": "@alphadesk/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "API contracts shared by AlphaDesk apps. Generated from the quant API OpenAPI schema.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "openapi-typescript openapi.json -o src/generated/quant-api.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit",
+    "test": "echo \"contracts: covered by typecheck\""
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

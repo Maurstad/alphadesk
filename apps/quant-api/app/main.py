@@ -14,8 +14,15 @@ from app.api.routes import health, models
 from app.core.config import Settings, get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
+from app.schemas.common import ErrorResponse
 
 logger = logging.getLogger("alphadesk.api")
+
+# Documented error shape for every route (also exported to the TS contracts).
+ERROR_RESPONSES: dict[int | str, dict[str, object]] = {
+    "4XX": {"model": ErrorResponse, "description": "Client error"},
+    "5XX": {"model": ErrorResponse, "description": "Server error or data unavailable"},
+}
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -46,8 +53,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return response
 
     register_error_handlers(app)
-    app.include_router(health.router)
-    app.include_router(models.router)
+    app.include_router(health.router, responses=ERROR_RESPONSES)
+    app.include_router(models.router, responses=ERROR_RESPONSES)
     logger.info("app_started", extra={"environment": settings.environment})
     return app
 
