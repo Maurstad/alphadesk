@@ -19,6 +19,9 @@ Tests on plain PostgreSQL and on a real local Supabase stack in CI. No market da
 
 ## Phase 3 — Market data (recommended next)
 
+Phase 3A (provider evaluation, documents only): `DATA_PROVIDER_EVALUATION.md`,
+`DATA_PROVIDER_TEST_PLAN.md`, `DATA_PROVIDER_RECOMMENDATION.md`. Awaiting the owner's decision.
+
 1. Owner chooses data provider(s) and budget; review licence terms.
 2. Implement the chosen price/fundamentals adapter and an FX adapter with recorded fixtures for tests.
 3. Ingestion jobs writing to Supabase (service role), with `data_quality_events`.
