@@ -176,3 +176,32 @@ Euronext not approved for implementation – permission unresolved; EuroCTP bloc
 written clarification; permission requests R1–R11 are drafts, not sent. Why: owner decision.
 Expected effect: Phase 3B starts as planning only (`MARKET_DATA_IMPLEMENTATION_PLAN.md`); open
 questions are listed for the owner in `MARKET_DATA_PHASE_3B_DECISIONS.md`.
+
+**D-033 Priority permission requests (Phase 3B decision A-1, 2026-12-01).** R2 Euronext, R1
+EuroCTP, R7 Massive and R8 ESMA are the priority requests. They are sent personally by the owner;
+AlphaDesk never sends anything to a provider. Why: owner decision. Expected effect: the answers
+that would unlock the most markets (eight Euronext markets, EU-wide, US storage terms, EU
+universe) come first.
+
+**D-034 Historical backfill question (A-2, 2026-12-01).** Requests R2–R6, R10 and R11 ask whether
+a private person may retrieve and store historical end-of-day data once, free of charge. Why:
+owner decision; it is the only lawful route to European history at 0 NOK. Expected effect: no
+fixed waiting period where a written yes provides history.
+
+**D-035 History status (C-1, 2026-12-01).** Each instrument and date has a history status: Full,
+Partial, Insufficient or No data. A module without enough history returns no value with a reason;
+missing history is never replaced by artificial values, fills or estimates. Why: owner decision.
+Expected effect: scores are never shown as complete when inputs are missing. How the composite
+treats missing modules (C-2) is decided in Phase 4 with backtest evidence.
+
+**D-036 Stage 1 may start with approved non-price sources (D-1, 2026-12-01).** SEC EDGAR, Norges
+Bank FX, filings.xbrl.org and official exchange calendars. Constraints: no price data, no accounts
+or API keys, no migrations (D-2 is a separate PR after Stage 1), and no real data fetched from
+SEC or Norges Bank without the owner's separate approval. The plan is
+`STAGE_1_IMPLEMENTATION_PLAN.md`; code follows in a later PR only after the owner approves it.
+
+**D-037 Research of remaining European venues (D-3, 2026-12-01).** Documentation-based research of
+13 venues from public terms pages, with the four rights assessed separately and backfill separated
+from daily collection. No market data is downloaded and no venue is contacted. Results:
+`EUROPEAN_VENUES_RESEARCH.md`. Still open: B-1 and B-2 (Massive account and any deletion
+mechanism) await written clarification; D-2 (additive migrations) follows Stage 1.

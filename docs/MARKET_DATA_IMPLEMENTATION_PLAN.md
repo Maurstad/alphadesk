@@ -212,7 +212,7 @@ gaps today:
 - Nasdaq Nordic and EuroCTP blocked at 0 NOK under their current terms.
 - No free European corporate-action feed.
 - No free survivorship-free history before AlphaDesk's first universe snapshot.
-- Spain, Austria, Poland and other venues not yet researched (decision D-3).
+- Remaining European venues researched as documentation (D-037, [`EUROPEAN_VENUES_RESEARCH.md`](EUROPEAN_VENUES_RESEARCH.md)): none is Approved.
 
 ## 9. Out of scope for Phase 3B planning
 
