@@ -25,13 +25,14 @@ production dependency only if its terms allow automated retrieval and private st
 
 Phase 3A (source evaluation, documents only, revised to free sources):
 `DATA_PROVIDER_EVALUATION.md`, `DATA_PROVIDER_TEST_PLAN.md`, `DATA_PROVIDER_RECOMMENDATION.md`.
-Awaiting the owner's decision, including how to resolve Yahoo's terms for daily prices.
+Price source decided: Yahoo via yfinance with the licence risk accepted by the owner (D-031).
+Awaiting approval of Phase 3B.
 
 Phase 3B (after approval):
 
 1. Test the clean free sources (SEC EDGAR, Norges Bank, filings.xbrl.org) and read the remaining
-   terms (ECB, FCA, national OAMs, Stooq). Resolve the price-source licence question per the
-   owner's decision; no automated price retrieval before that.
+   terms (ECB, FCA, national OAMs, Stooq). Test Yahoo prices under the D-031 conditions (low
+   volume, stop on any block, private storage only).
 2. Additive migrations (with approval): `raw_payloads`, availability precision
    (`exact_timestamp`, `date_only`, `first_observed`, `reconstructed`, `unknown`), new
    `data_source` values, data-quality flags.

@@ -13,8 +13,9 @@ market is dropped without the owner's approval.
 
 - **Licence gate first (check G0).** A source is queried automatically only if its terms allow
   automated retrieval, or the owner has given a written decision for that source. Today that
-  means: SEC EDGAR, Norges Bank and filings.xbrl.org may run; **Yahoo/yfinance and Stooq may
-  not** until the decision in the recommendation is made. AlphaDesk never circumvents rate limits,
+  means: SEC EDGAR, Norges Bank and filings.xbrl.org may run; Yahoo/yfinance may run under the
+  owner's recorded risk acceptance (D-031) and its low-volume conditions; **Stooq may not** run
+  automatically. AlphaDesk never circumvents rate limits,
   robots rules, CAPTCHAs or blocks. A manual check (the owner downloads a file in a browser) is
   allowed only where the source's terms allow it.
 - Same universe, same date window and same checks for each source of the same data type.
@@ -31,7 +32,7 @@ market is dropped without the owner's approval.
 
 | Data type | Source | Automated test allowed now? |
 | --- | --- | --- |
-| Daily prices, dividends, splits | Yahoo via yfinance | **No**: ToS forbid automated collection without permission (decision pending) |
+| Daily prices, dividends, splits | Yahoo via yfinance | Yes, under D-031 (owner accepted the licence risk; low volume, stop on any block) |
 | Daily prices (control) | Stooq | **No** automated; manual browser download only if Stooq's terms allow it |
 | Daily prices (control) | Official exchange web pages | Manual sample only |
 | US fundamentals | SEC EDGAR | Yes (≤ 10 requests/s, identifying User-Agent) |
@@ -317,7 +318,7 @@ the date and library or API version used.
 | SEC EDGAR, Norges Bank, filings.xbrl.org (automated, within published limits) | 0 NOK | yes (Phase 3B start) |
 | ECB, FCA NSM automation, OAMs | 0 NOK | yes, after their terms are read |
 | Manual samples (exchange pages, NSM search, company IR, Stooq browser download if terms allow) | 0 NOK | yes |
-| Yahoo via yfinance | 0 NOK | **owner decision on the licence question first** |
+| Yahoo via yfinance (low volume, D-031 conditions) | 0 NOK | yes (Phase 3B start); licence risk accepted by the owner |
 
 No step in this plan costs money. Any step that would require payment, a trial or a paid account
 is out of scope (D-030).

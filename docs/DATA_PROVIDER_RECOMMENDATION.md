@@ -10,8 +10,8 @@ no paid source is recommended as a fallback or a future upgrade. Evidence:
 
 | Data type | Primary (free) | Secondary / control (free) | Status |
 | --- | --- | --- | --- |
-| Daily prices, US + Europe | Yahoo Finance via yfinance | Stooq (manual), official exchange pages (manual sample) | **Licence unresolved**: Yahoo's terms forbid automated collection without permission. Not a production dependency until decided |
-| Splits, dividends | Yahoo (ex-date, amount) | Exchange notices, OAMs, company reports | Licence unresolved for Yahoo; official sources manual |
+| Daily prices, US + Europe | Yahoo Finance via yfinance | Stooq (manual), official exchange pages (manual sample) | **Owner accepted the licence risk** (D-031): Yahoo's terms forbid automated collection without permission; used privately at low volume, flagged, replaceable |
+| Splits, dividends | Yahoo (ex-date, amount) | Exchange notices, OAMs, company reports | Yahoo under D-031 (accepted risk); official sources manual |
 | US fundamentals | **SEC EDGAR** (companyfacts, submissions) | Company reports | Clean: official, free, documented limits, filing dates |
 | European fundamentals | **ESEF/UKSEF annual reports** via filings.xbrl.org and the FCA NSM; announcement time from OAMs and exchange news | Company IR reports (manual) | Partial: annual only, incomplete coverage, no Swiss data, availability often reconstructed |
 | FX to NOK | **Norges Bank** | ECB (after its terms are read) | Clean: NLOD 2.0, no authentication |
@@ -35,7 +35,10 @@ no paid source is recommended as a fallback or a future upgrade. Evidence:
 4. **Survivorship-free history before AlphaDesk's first snapshot is not available for free.**
    Backtests over earlier periods are labelled survivorship-biased.
 
-## Decision requested on prices
+## Decision on prices (made: option B, D-031)
+
+The owner chose **option B** on 2026-12-01: accept the licence risk of using Yahoo via yfinance
+for private, non-commercial use. The options considered:
 
 | Option | What happens | Assessment |
 | --- | --- | --- |
@@ -43,7 +46,18 @@ no paid source is recommended as a fallback or a future upgrade. Evidence:
 | B. Owner accepts the licence risk for Yahoo | yfinance is used at low volume, data stored only privately, decision and risk recorded in DECISION_LOG | Fast, but knowingly against Yahoo's terms as written; access can stop at any time |
 | C. Manual downloads by the owner | The owner downloads price files in a browser where terms allow, and AlphaDesk imports them | Within terms, but labour-intensive and not daily for 100+ instruments |
 
-Until the owner decides, the price adapter is designed but not built, and nothing depends on it.
+Conditions that follow from D-031 (binding for the Phase 3B implementation):
+
+- Low volume: one request at a time with a fixed pause, about one daily refresh per instrument
+  after close plus a one-off history backfill, well below any level that could be "high volume".
+- No circumvention: no proxies, rotating IPs or user agents, no CAPTCHA solving, no retry loops
+  around blocks. A block or rate-limit response stops the run and writes a data-quality event.
+- Private storage only; data, rankings and signals are never shown to anyone else.
+- Every Yahoo row carries the flag `price_licence_risk_accepted` and the source `yahoo`, so the
+  dependency stays visible and can be replaced by another free source without touching the quant
+  engine.
+- Yahoo can stop access or change endpoints at any time. AlphaDesk then shows stale-data
+  warnings and no new candidates; it never fills gaps with guesses.
 
 ## Provider-independent adapter architecture
 
@@ -134,7 +148,7 @@ issues are written as `data_quality_events`; per-score flags need a Phase 3B/4 m
 
 | Flag | Raised when |
 | --- | --- |
-| `price_licence_unresolved` | Price rows come from a source whose terms are unresolved |
+| `price_licence_risk_accepted` | Price rows come from a source used under an accepted licence risk (Yahoo, D-031) |
 | `price_reconstructed_raw` | Raw history was derived from split-adjusted data |
 | `price_gaps` | Missing sessions vs the calendar above a threshold |
 | `price_stale` | No new bar for an open session |
@@ -155,7 +169,7 @@ candidate.
 
 | Module | Data used | Consequence of free data |
 | --- | --- | --- |
-| Trend | Raw prices + AlphaDesk's own split-adjusted series | Blocked until the price question is decided. Reconstructed history flagged |
+| Trend | Raw prices + AlphaDesk's own split-adjusted series | Prices from Yahoo (D-031) once test B passes. Reconstructed history flagged |
 | Momentum | Total-return series (prices + dividends) | Dividend errors outside the US are possible (Yahoo docs); dividends must be checked (C2) |
 | Relative Strength | Instrument vs benchmark | Benchmark computed internally from the stored universe (e.g. equal-weight per region), so no separate index source is needed. Index levels from Yahoo would have the same licence issue |
 | Fundamental Quality | US: EDGAR. Europe: annual ESEF/UKSEF | Missing data gives **no score** (`NULL` + reason), never a neutral or high value. Companies with full data are not compared with companies without data unflagged: the score carries its coverage (which metrics were available) and the screener shows it. European scores use annual data only and show the report's age |
@@ -189,10 +203,10 @@ flags. The `.env.example` entries for FMP and EODHD keys become obsolete and are
 ## Decision requested
 
 1. **Approve D-030** (0 NOK permanent, US + all Europe) as recorded in the decision log.
-2. **Choose the price option** (A recommended, B or C).
-3. **Approve Phase 3B part 1**: test execution for the clean free sources (SEC EDGAR, Norges Bank,
-   filings.xbrl.org, manual calendar entry) per the test plan, and reading the remaining terms
-   (ECB, FCA Acceptable Use Policy, OAMs, Stooq).
+2. ~~Choose the price option~~ Decided: option B (D-031).
+3. **Approve Phase 3B part 1**: test execution per the test plan for SEC EDGAR, Norges Bank,
+   filings.xbrl.org, Yahoo via yfinance (under D-031) and manual calendar entry, and reading the
+   remaining terms (ECB, FCA Acceptable Use Policy, OAMs, Stooq).
 4. After the results: final source selection per data type (DECISION_LOG entry), then the
    ingestion implementation.
 

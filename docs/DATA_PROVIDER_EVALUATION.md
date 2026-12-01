@@ -119,9 +119,9 @@ LLC in the US):**
 **Assessment:**
 - yfinance automates retrieval from Yahoo. The ToS prohibit that without express prior permission.
   AlphaDesk's private, non-commercial, low-volume use does not by itself remove the conflict.
-  Therefore Yahoo is **not a permitted source today**. It is an unresolved licence risk until Yahoo
-  grants written permission or the owner explicitly accepts the risk (decision requested in the
-  recommendation).
+  Therefore Yahoo is **not a permitted source** under its terms as written. On 2026-12-01 the
+  owner explicitly accepted this licence risk for private, non-commercial, low-volume use (D-031);
+  the risk stays documented and every Yahoo row is flagged.
 - A private append-only price store is arguably not a "competing" database, but this is an
   interpretation, not a permission.
 - Data quality concerns to test: split-adjusted rather than raw history (raw must be reconstructed
@@ -248,15 +248,16 @@ cross-check only after their licence is read (unresolved).
 
 | Need | Free option | Status |
 | --- | --- | --- |
-| Daily OHLCV going forward | Yahoo via yfinance | **Licence unresolved** (ToS forbids automated collection without permission) |
-| Daily OHLCV history | Yahoo via yfinance (split-adjusted) | Licence unresolved; raw history must be reconstructed |
+| Daily OHLCV going forward | Yahoo via yfinance | **Licence risk accepted by the owner** (D-031); ToS forbid automated collection without permission |
+| Daily OHLCV history | Yahoo via yfinance (split-adjusted) | Accepted risk (D-031); raw history must be reconstructed |
 | Control source | Stooq (manual download), official exchange pages (manual sample) | Terms unresolved; manual only |
-| Corporate actions | Yahoo (ex-dates); exchange notices, OAMs and company reports for verification | Licence unresolved for Yahoo; manual for official sources |
+| Corporate actions | Yahoo (ex-dates); exchange notices, OAMs and company reports for verification | Accepted risk for Yahoo (D-031); manual for official sources |
 | Delisted history | Yahoo (to test) | Likely weak; survivorship risk |
 
 **Bottom line:** with a 0 NOK budget there is currently **no daily price source whose terms
 clearly allow automated retrieval and storage** for the US and Europe. Everything else in the
-architecture (fundamentals for the US, FX, calendars) has a clean free source.
+architecture (fundamentals for the US, FX, calendars) has a clean free source. The owner has chosen to
+use Yahoo anyway, accepting the licence risk for private use (D-031).
 
 ## Universe and survivorship
 
@@ -279,8 +280,8 @@ architecture (fundamentals for the US, FX, calendars) has a clean free source.
 
 ## Unresolved questions
 
-1. **Yahoo**: will Yahoo give written permission for low-volume automated retrieval and private
-   storage? Without it, Yahoo is not a permitted source. (blocking for prices)
+1. **Yahoo**: no permission from Yahoo. The owner accepted the licence risk (D-031); the conflict
+   with Yahoo's terms remains and access can stop at any time.
 2. **Yahoo**: are delisted tickers and their history available? Are European volumes
    consolidated? Is GBX consistent?
 3. **Stooq**: what do the terms say about personal use, automated download and storage? Which

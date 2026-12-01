@@ -166,3 +166,17 @@ fundamentals (SEC EDGAR) and FX (Norges Bank) are well covered; European fundame
 or Stooq's terms. Data-quality flags and an availability precision (`exact_timestamp`,
 `date_only`, `first_observed`, `reconstructed`, `unknown`) make weak data visible instead of
 hiding it. Evidence: `DATA_PROVIDER_EVALUATION.md`.
+
+## 2026-12-01 — Daily price source (owner decision)
+
+**D-031 Yahoo Finance via yfinance for daily prices, licence risk accepted by the owner.** Yahoo's
+Terms of Service forbid automated data collection "without our express, prior permission", and
+no permission was sought or given. The owner chose to accept that risk for private,
+non-commercial use (options considered: ask for written permission first; accept the risk; manual
+downloads). Conditions: low volume (one request at a time with a fixed pause, about one daily
+refresh per instrument plus a one-off backfill); no circumvention of blocks or limits (no proxies,
+rotating identities or CAPTCHA solving; a block stops the run and is logged); private storage only,
+nothing shown to others; every Yahoo row flagged `price_licence_risk_accepted` with source `yahoo`;
+the adapter stays replaceable by another free source. Expected effect: Phase 3B can test and later
+ingest prices; access may stop at any time, in which case AlphaDesk shows stale-data warnings and no
+new candidates rather than guessing. Evidence: `DATA_PROVIDER_EVALUATION.md` (Yahoo section).

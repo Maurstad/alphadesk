@@ -61,7 +61,7 @@ subscriptions, licences or paid trials, and no dependency that assumes a later p
 the US and all of Europe; coverage is reported honestly per market. Candidates: SEC EDGAR (US
 fundamentals), ESEF/UKSEF annual reports and official announcement services (European
 fundamentals), Norges Bank and ECB (FX), official exchange notices (calendars), and Yahoo Finance
-or Stooq for daily prices only if their terms allow it (unresolved; see
+for daily prices, used privately under a licence risk the owner accepted (D-031; see
 `DATA_PROVIDER_RECOMMENDATION.md`). Requirements: adapter interfaces, normalized formats, source
 identification, fetch timestamps, availability precision, validation, error handling and
 missing-data detection. No fabricated prices. Fewer reliable candidates are preferred over many
@@ -76,7 +76,7 @@ third parties; displaying provider data to other users (licensing).
 
 1. ~~Fundamental quality as a separate gate?~~ Decided: no gate; the owner can set its weight
    (0–50 %, default 15 %), see DECISION_LOG D-017.
-2. ~~Data provider budget~~ Decided: 0 NOK, free sources only (D-030). Open: how to resolve
-   the licence question for free daily prices (before Phase 3B).
+2. ~~Data provider budget~~ Decided: 0 NOK, free sources only (D-030). Daily prices from Yahoo
+   with the licence risk accepted by the owner (D-031).
 3. Risk policy values (risk per trade, max position weight, sector caps, drawdown rules).
 4. Hosting and accounts.
