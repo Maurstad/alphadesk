@@ -48,15 +48,18 @@ Placeholders: `[Name]`, `[Country]`. Keep replies and any agreement texts they r
 | --- | --- | --- | --- |
 | R1 | **EuroCTP** (EU consolidated tape) | sales@euroctp.eu (named in the Market Data Policy, section 8) | Use the specific text in [R1 in full](#r1-euroctp-in-full) instead of the common text. |
 | R2 | **Euronext** (incl. Oslo Børs) | databyeuronext@euronext.com (named in the delayed-data terms and the October 2026 press release) | Use the specific text in [R2 in full](#r2-euronext-in-full) instead of the common text. |
-| R3 | **Nasdaq Nordic** | dataeurope@nasdaq.com | "your free MiFID II delayed data (CSV downloads) for Nasdaq Stockholm, Copenhagen and Helsinki". Add: "Your data policies make Non-Display use fee-liable. Is there a waiver for a single private non-professional user's own non-display use?" |
-| R4 | **Deutsche Börse** (Xetra, Börse Frankfurt) | Market Data + Services contact via deutsche-boerse.com/mds (no licensing address found) | "your free delayed data under MiFIR Article 13 (file download service) for Xetra". Add: "The MDDA General Terms state that a Market Data Client may only be a business entity. Which terms govern free delayed data used by a private person?" |
-| R5 | **London Stock Exchange (LSEG)** | marketdata@lseg.com | "your free delayed market data files (LSE post-trade)". Add: "Your terms say Users can use the Delayed Data. Does this include automated download, storage and private non-display processing?" |
-| R6 | **SIX Swiss Exchange** | SIX Financial Information contact form (Sales) | "the daily closing prices and turnover files in your Closing Prices download section". Add: "Are these files free for private use?" |
+| R3 | **Nasdaq Nordic** | dataeurope@nasdaq.com | "your free MiFID II delayed data (CSV downloads) for Nasdaq Stockholm, Copenhagen and Helsinki". Add: "Your data policies make Non-Display use fee-liable. Is there a waiver for a single private non-professional user's own non-display use?" Backfill (add): "Is historical end-of-day data available that a private person may retrieve and store once, free of charge, and if so, how far back?" |
+| R4 | **Deutsche Börse** (Xetra, Börse Frankfurt) | Market Data + Services contact via deutsche-boerse.com/mds (no licensing address found) | "your free delayed data under MiFIR Article 13 (file download service) for Xetra". Add: "The MDDA General Terms state that a Market Data Client may only be a business entity. Which terms govern free delayed data used by a private person?" Backfill (add): "Is historical end-of-day data available that a private person may retrieve and store once, free of charge, and if so, how far back?" |
+| R5 | **London Stock Exchange (LSEG)** | marketdata@lseg.com | "your free delayed market data files (LSE post-trade)". Add: "Your terms say Users can use the Delayed Data. Does this include automated download, storage and private non-display processing?" Backfill (add): "Is historical end-of-day data available that a private person may retrieve and store once, free of charge, and if so, how far back?" |
+| R6 | **SIX Swiss Exchange** | SIX Financial Information contact form (Sales) | "the daily closing prices and turnover files in your Closing Prices download section". Add: "Are these files free for private use?" Backfill (add): "Is historical end-of-day data available that a private person may retrieve and store once, free of charge, and if so, how far back?" |
 | R7 | **Massive** (US, Stocks Basic) | support@massive.com | Not a permission request but a clarification. Ask: (a) after the free plan ends, must all stored daily bars be deleted, including split-adjusted series computed from them? (b) may scores and signals that cannot recreate prices be kept? (c) does the free plan include delisted tickers and unadjusted (as-printed) daily bars? (d) what does "together with Information you obtained while previously on that plan" mean after a downgrade? |
 | R8 | **ESMA** (FIRDS and FITRS) | ESMA contact form (no data address found) | "FIRDS reference data and FITRS transparency results (average daily turnover, liquidity flag)". Add: "Does the registers legal notice (reproduction authorised with acknowledgement) cover automated download of the published files and private storage?" |
 | R9 | **FCA** (FIRDS and FITRS) | FCA re-use request route (fca.org.uk/legal) | "FCA FIRDS and FITRS files from data.fca.org.uk". Add: "Your website terms require prior written consent for automated tools and storage in an electronic retrieval system. May I have that consent for this private use, and does the Open Government Licence apply to these files?" |
-| R10 | **Yahoo** (optional) | Not found; via Yahoo's legal/contact pages | "daily prices from Yahoo Finance". Note: the ToS forbid automated collection without "express, prior permission"; only a written yes changes the status. |
-| R11 | **Stooq** (optional) | Not found | "daily price files from stooq.com". Ask for their terms of use as well. |
+| R10 | **Yahoo** (optional) | Not found; via Yahoo's legal/contact pages | "daily prices from Yahoo Finance". Note: the ToS forbid automated collection without "express, prior permission"; only a written yes changes the status. Backfill (add): "Is historical end-of-day data available that a private person may retrieve and store once, free of charge, and if so, how far back?" |
+| R11 | **Stooq** (optional) | Not found | "daily price files from stooq.com". Ask for their terms of use as well. Backfill (add): "Is historical end-of-day data available that a private person may retrieve and store once, free of charge, and if so, how far back?" |
+
+The backfill question was added in Phase 3B planning (2026-12-01; decision A-2 in
+[`MARKET_DATA_PHASE_3B_DECISIONS.md`](MARKET_DATA_PHASE_3B_DECISIONS.md)).
 
 Not yet researched, so there is no draft: BME (Spain), Wiener Börse (Austria), GPW (Poland) and
 the other European venues.
@@ -148,6 +151,9 @@ the other European venues.
 >    of charge?
 > 6. May I store the values I calculate (indicators, scores, signals) for my own use only? Nothing
 >    is shown, shared or distributed to anyone.
+>
+> 7. Is historical end-of-day data for these markets available that a private person may retrieve
+>    and store once, free of charge? If so, how far back, and through which channel?
 >
 > If any of this requires payment, please say so. I will then not use the data in that way. Please
 > also send the current Terms and Conditions for Delayed Data, if they have changed since 2019, and
