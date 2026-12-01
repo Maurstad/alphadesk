@@ -168,3 +168,11 @@ prices was found for Europe (US: a conditional candidate, not implementation-rea
 unresolved; Yahoo is technically evaluated with licence permission unresolved. Data-quality flags and an availability precision (`exact_timestamp`,
 `date_only`, `first_observed`, `reconstructed`, `unknown`) make weak data visible instead of
 hiding it. Evidence: `DATA_PROVIDER_EVALUATION.md`.
+
+**D-032 Phase 3A accepted as documentation only (2026-12-01).** The owner approved and merged PR #3
+as the Phase 3A evaluation. It approves no data source for production and accepts no licence risk.
+Status at acceptance: US prices (Massive Stocks Basic) Conditional – not implementation-ready;
+Euronext not approved for implementation – permission unresolved; EuroCTP blocked at 0 NOK until
+written clarification; permission requests R1–R11 are drafts, not sent. Why: owner decision.
+Expected effect: Phase 3B starts as planning only (`MARKET_DATA_IMPLEMENTATION_PLAN.md`); open
+questions are listed for the owner in `MARKET_DATA_PHASE_3B_DECISIONS.md`.

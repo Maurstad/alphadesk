@@ -17,38 +17,36 @@ estimates, technical indicator storage, model history and reproducible outputs, 
 backtest records, data-quality taxonomy and revision trail, user settings, RLS hardening.
 Tests on plain PostgreSQL and on a real local Supabase stack in CI. No market data.
 
-## Phase 3 — Market data (recommended next)
+## Phase 3 — Market data (in progress)
 
 Binding constraint (D-030): **data budget 0 NOK, permanently**; all market data from free
 sources; markets are the US and all of Europe. Free access is not permission: a source becomes a
 production dependency only if its terms allow automated retrieval, permanent storage,
 private-application use and derived datasets.
 
-Phase 3A (source evaluation, documents only, revised to free sources):
+Phase 3A — source evaluation (done, documents only; merged in PR #3 on 2026-12-01, D-032):
 `DATA_PROVIDER_EVALUATION.md`, `DATA_PROVIDER_TEST_PLAN.md`, `DATA_PROVIDER_RECOMMENDATION.md`,
-`FREE_MARKET_DATA_FEASIBILITY.md`, `DATA_PERMISSION_REQUESTS.md` (drafts, not sent).
-Awaiting the owner's review. Daily prices remain unresolved: no free and permitted source was
-found for Europe; Yahoo and Stooq have licence permission unresolved.
+`FREE_MARKET_DATA_FEASIBILITY.md`, `DATA_PERMISSION_REQUESTS.md` (drafts, not sent). Result: no
+price source is approved for production. US: Massive Stocks Basic, Conditional – not
+implementation-ready. Europe: permission unresolved for every venue; EuroCTP and Nasdaq Nordic
+blocked at 0 NOK under their current terms.
 
-Phase 3B (after approval):
+Phase 3B — implementation planning (documents only; awaiting the owner's review):
+`MARKET_DATA_IMPLEMENTATION_PLAN.md`, `MARKET_DATA_COVERAGE_MATRIX.md`,
+`MARKET_DATA_PHASE_3B_DECISIONS.md`. Separates historical backfill from daily collection, adds a
+history status per instrument, and proposes stages that each need the owner's approval:
 
-1. Test the clean free sources (SEC EDGAR, Norges Bank, filings.xbrl.org) and read the remaining
-   terms (ECB, FCA, national OAMs, Twelve Data). Pursue the compliant price paths the owner
-   chooses (permission requests, Massive Basic for the US, EODHD Free control sample); no
-   automated price retrieval from any source without permission.
-2. Additive migrations (with approval): `raw_payloads`, availability precision
-   (`exact_timestamp`, `date_only`, `first_observed`, `reconstructed`, `unknown`), new
-   `data_source` values, data-quality flags.
-3. Exchange calendars from official notices, with actual session close times (incl. early
-   closes), loaded **before** prices: the database rejects a price without an open session or
-   available before its close (D-028).
-4. Adapters (client, raw store, mapper) with recorded synthetic fixtures; ingestion jobs writing
-   to Supabase (service role), with `data_quality_events`. Corporate-action handling and adjusted
-   series.
-5. Universe filter (market cap and liquidity in USD) with `universe_snapshots` from the first
-   ingestion day; coverage reported per market (usable / limited / insufficient).
-6. Connect a local or cloud Supabase project (with approval) and sign-in for the owner; save the
-   fundamental weight in `user_settings` from the Settings page.
+0. Permissions and owner decisions (requests sent only by the owner).
+1. Approved non-price sources: exchange calendars (loaded before prices, D-028), Norges Bank FX,
+   SEC EDGAR, filings.xbrl.org.
+2. Additive migrations: `raw_payloads`, availability precision, new `data_source` values,
+   data-quality kinds, history status.
+3. US prices via Massive, only after the deletion question (decision B-2) is decided.
+4. European prices venue by venue, only after written permission.
+5. Universe, liquidity and per-market coverage reporting; sign-in and settings when a Supabase
+   project is connected (with approval).
+
+No implementation starts without the owner's approval of the stage.
 
 ## Phase 4 — Scoring modules
 
