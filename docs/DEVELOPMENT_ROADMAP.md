@@ -41,7 +41,11 @@ history status per instrument, and proposes stages that each need the owner's ap
    SEC EDGAR, filings.xbrl.org.
 2. Additive migrations: `raw_payloads`, availability precision, new `data_source` values,
    data-quality kinds, history status.
-3. US prices via Massive, only after the deletion question (decision B-2) is decided.
+3. US prices via Massive, the prioritised US source (D-038), in this order: purge design (D-039,
+   `LICENSED_DATA_PURGE_DESIGN.md`), purge implementation and testing (new migrations, separate
+   approval), free-plan licence clarification (R7), Massive integration with synthetic fixtures,
+   and the first real retrieval only after a separate owner approval. Backfill and daily
+   collection are approved separately.
 4. European prices venue by venue, only after written permission.
 5. Universe, liquidity and per-market coverage reporting; sign-in and settings when a Supabase
    project is connected (with approval).
