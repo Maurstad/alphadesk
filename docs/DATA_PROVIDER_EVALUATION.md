@@ -233,7 +233,10 @@ automated tools are "strictly prohibited", systematic retrieval to build databas
 and only one temporary copy for personal, non-commercial use is allowed. **Assessment:** automated
 retrieval from the Euronext website is not permitted. The MiFIR free-of-charge delayed data is a
 legal basis worth asking Euronext (and Nasdaq Nordic, LSE, Deutsche Börse, SIX) about in writing,
-but no page read grants automated access to daily OHLCV.
+but no page read grants automated access to daily OHLCV. The delayed-data file service, the
+agreements page ("not usually required" for internal, non-commercial use of delayed data) and the
+EMDA definitions are assessed in [`FREE_MARKET_DATA_FEASIBILITY.md`](FREE_MARKET_DATA_FEASIBILITY.md).
+EuroCTP (the EU consolidated tape) is assessed there as well.
 
 ### The four permissions per source
 

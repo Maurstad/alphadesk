@@ -51,11 +51,13 @@ permitted building blocks exist per market) is in
 [`FREE_MARKET_DATA_FEASIBILITY.md`](FREE_MARKET_DATA_FEASIBILITY.md). Its result (revised
 2026-12-01, final quality check): at 0 NOK only the **US** can be supported, and only as
 **Conditional – not implementation-ready** (Massive Stocks Basic + SEC EDGAR; deletion mechanism
-needed first). **No European market** has documented legal access for automated use. EuroCTP is
-documented as free for retail investors on its website; its fee schedule prices non-display use,
-and whether MiFIR Art. 27h gives retail investors a wider free right is undecided (status
-Unknown). Euronext delayed data is documented as free to view and to download, but automated
-retrieval and automated non-display analysis are Unknown. The feasibility analysis keeps "free to
+needed first). **No European market** has documented legal access for automated use. EuroCTP's
+Market Data Policy (12 June 2026) exempts retail investors from Display Fees but requires a paid
+Data Licence before any Non-Display Use, so automated use is Prohibited at 0 NOK as written;
+whether MiFIR Art. 27h gives retail investors a wider free right is an open question of
+interpretation. Euronext delayed data is documented as free to view and to download, and Euronext
+says internal, non-commercial use of delayed data does "not usually" need a licensing agreement;
+automated retrieval, permanent storage and automated non-display analysis remain Unknown. The feasibility analysis keeps "free to
 view", "free to download" and "free to use in automated analysis" apart. Draft permission requests:
 [`DATA_PERMISSION_REQUESTS.md`](DATA_PERMISSION_REQUESTS.md).
 

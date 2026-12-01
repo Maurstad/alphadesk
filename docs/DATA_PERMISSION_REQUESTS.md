@@ -46,7 +46,7 @@ Placeholders: `[Name]`, `[Country]`. Keep replies and any agreement texts they r
 
 | # | Recipient | Contact (as published) | Replace [DATA] with / add |
 | --- | --- | --- | --- |
-| R1 | **EuroCTP** (EU consolidated tape) | Contact page on euroctp.eu (no address found; registered office Herengracht 208, Amsterdam) | Use the specific text in [R1 in full](#r1-euroctp-in-full) instead of the common text. |
+| R1 | **EuroCTP** (EU consolidated tape) | sales@euroctp.eu (named in the Market Data Policy, section 8) | Use the specific text in [R1 in full](#r1-euroctp-in-full) instead of the common text. |
 | R2 | **Euronext** (incl. Oslo Børs) | databyeuronext@euronext.com (named in the delayed-data terms and the October 2026 press release) | Use the specific text in [R2 in full](#r2-euronext-in-full) instead of the common text. |
 | R3 | **Nasdaq Nordic** | dataeurope@nasdaq.com | "your free MiFID II delayed data (CSV downloads) for Nasdaq Stockholm, Copenhagen and Helsinki". Add: "Your data policies make Non-Display use fee-liable. Is there a waiver for a single private non-professional user's own non-display use?" |
 | R4 | **Deutsche Börse** (Xetra, Börse Frankfurt) | Market Data + Services contact via deutsche-boerse.com/mds (no licensing address found) | "your free delayed data under MiFIR Article 13 (file download service) for Xetra". Add: "The MDDA General Terms state that a Market Data Client may only be a business entity. Which terms govern free delayed data used by a private person?" |
@@ -68,36 +68,41 @@ the other European venues.
 >
 > Hello,
 >
-> I am a private individual in [Country] investing my own money. I am a retail investor and a
-> Non-Professional Client in the sense of your Fee Schedule (22 May 2026). I am not registered or
+> I am a private individual in [Country] investing my own money. I believe I am a Retail Investor
+> and a Non-Professional Client as defined in your Market Data Policy (12 June 2026): a natural
+> person investing my own money solely for Personal Investment Activities. I am not registered or
 > licensed for any financial activity and I provide no services to anyone.
 >
 > I want to build a personal tool that, once per trading day after the close, retrieves EuroCTP
-> post-trade data (daily closing prices and volumes, or end-of-day files) for EU shares, stores it
-> in a private database on my own computer, and calculates technical indicators, scores and
-> buy/sell signals for my own manual decisions. Nothing is displayed, shared, sold or passed to
-> anyone else. I place all orders myself through my own broker.
+> post-trade data (daily closing prices and volumes) for EU shares, stores it in a private
+> database on my own computer, and calculates technical indicators, scores and buy/sell signals
+> for my own manual decisions. Nothing is displayed, shared, sold or passed to anyone else. I place
+> all orders myself through my own broker.
 >
-> Your Fee Schedule states that Non-Professional Clients may access EuroCTP Market Data free of
-> charge via the EuroCTP website, and that a Data Licence is required "for any Non-Display Use".
-> MiFIR Article 27h(1)(b) requires access free of charge to the consolidated tape for retail
-> investors, and Article 27h(1)(e) requires the data to be machine-readable and usable for all
-> users, including retail investors.
+> I understand that this is Non-Display Use as defined in section 2 of your Market Data Policy.
+> Section 3.1 exempts Non-Professional Clients from Display Fees. Section 3.2 requires a EuroCTP
+> Data Licence before any Non-Display Use, and I found no waiver for retail investors in sections
+> 3.4, 3.5 or 4.9. MiFIR Article 27h(1)(b) requires access free of charge to the consolidated tape
+> for retail investors, and Article 27h(1)(e) requires the data to be machine-readable and usable
+> for all users, including retail investors.
 >
-> Could you please answer in writing, with yes or no for each point, whether I as one private
-> retail investor may, **free of charge**:
+> Could you please confirm in writing:
 >
-> 1. retrieve the data automatically once per trading day by a script (state the permitted
->    channel, for example website download, MyEuroCTP or Web API, and any request limit);
-> 2. store the retrieved data permanently in a private database on my own systems;
-> 3. process the data by machine, without displaying it, to calculate my own indicators, scores
->    and signals;
-> 4. store the values I calculate from the data, for my own use only.
+> A. Can I, as one private Retail Investor, carry out this automated Non-Display Use **without
+>    payment**? Yes or no.
+> B. If yes, which provision allows it (a section of the Market Data Policy, the General Terms and
+>    Conditions, the MyEuroCTP Terms, or MiFIR Article 27h), and which channel and request limits
+>    apply (website, MyEuroCTP or Web API)?
+> C. If yes, may I also, free of charge:
+>    1. retrieve the data automatically once per trading day by a script;
+>    2. store the retrieved data permanently in a private database on my own systems;
+>    3. store the values I calculate from the data (Derived Data, section 3.3) for my own use only?
+> D. If no, does EuroCTP consider that the free access for retail investors under MiFIR Article
+>    27h(1)(b) is limited to Display Use, and on what basis?
 >
-> If any of these requires the Data Licence or another fee, please say which one. I will then not
-> use the data in that way. Please also send, or link to, the Market Data Policy dated 12 June
-> 2026, the General Terms and Conditions, the MyEuroCTP Terms and Conditions, and the definitions
-> of Display Use and Non-Display Use that apply to a retail investor.
+> If any of this requires the Data Licence or another fee, please say so. I will then not use the
+> data in that way. Please also send, or link to, the General Terms and Conditions and the MyEuroCTP
+> Terms and Conditions, and tell me whether a private individual can be a "Client" under them.
 >
 > Kind regards,
 > [Name]
@@ -115,17 +120,21 @@ the other European venues.
 > I want to use your free delayed post-trade data (the MiFIR file download service) for shares
 > listed on Euronext Oslo Børs, Paris, Amsterdam, Brussels, Lisbon, Dublin, Milan and Athens. Your
 > Terms and Conditions for Delayed Trade Data say that "The right to Use the Data is free of
-> charge" with no restriction on Use other than distribution. Your EMDA General Terms define
-> quantitative analysis as an "Other Non-Display Activity", and your website terms prohibit robots
-> and automated tools. I would like to know how these fit together for my case.
+> charge" with no restriction on Use other than distribution. Your page "Types of Market Data
+> Agreements" says that if delayed market data is used only for internal (non-commercial)
+> purposes, a licensing agreement with Euronext "is not usually required". Your EMDA General Terms
+> define quantitative analysis as an "Other Non-Display Activity", and your website terms prohibit
+> robots and automated tools. I would like to know how these fit together for my case, since free
+> internal use does not say whether automated download is allowed.
 >
 > Could you please answer in writing, with yes or no for each point:
 >
 > 1. May I download the delayed post-trade files with a small script, once per trading day after
 >    the close, at a low request rate you set? If yes, which channel and which limits apply, and
 >    does the website ban on automated tools apply to this file service?
-> 2. Do I need to register, apply as a natural user or sign an agreement first? If so, is that
->    free of charge for a private person?
+> 2. Is my case one where no licensing agreement is required (your "not usually required"), or
+>    must I register, apply as a natural user or sign an agreement first? If so, is that free of
+>    charge for a private person?
 > 3. May I store the downloaded files permanently in a private database on my own computer?
 > 4. May I process the data by machine, without displaying it, to calculate my own indicators,
 >    scores and buy/sell signals? Is this free under the Delayed Data terms, or is it non-display
