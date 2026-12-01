@@ -26,7 +26,7 @@ private-application use and derived datasets.
 
 Phase 3A (source evaluation, documents only, revised to free sources):
 `DATA_PROVIDER_EVALUATION.md`, `DATA_PROVIDER_TEST_PLAN.md`, `DATA_PROVIDER_RECOMMENDATION.md`,
-`FREE_MARKET_DATA_FEASIBILITY.md`.
+`FREE_MARKET_DATA_FEASIBILITY.md`, `DATA_PERMISSION_REQUESTS.md` (drafts, not sent).
 Awaiting the owner's review. Daily prices remain unresolved: no free and permitted source was
 found for Europe; Yahoo and Stooq have licence permission unresolved.
 

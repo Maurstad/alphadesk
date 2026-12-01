@@ -46,7 +46,11 @@ no paid source is recommended as a fallback or a future upgrade. Evidence:
 
 A market-by-market feasibility analysis (what a working daily universe needs, and which free,
 permitted building blocks exist per market) is in
-[`FREE_MARKET_DATA_FEASIBILITY.md`](FREE_MARKET_DATA_FEASIBILITY.md).
+[`FREE_MARKET_DATA_FEASIBILITY.md`](FREE_MARKET_DATA_FEASIBILITY.md). Its result (revised
+2026-12-01): at 0 NOK only the **US** can be supported today, conditionally (Massive Stocks Basic
++ SEC EDGAR); **no European market** has documented legal access for automated use; EuroCTP is
+free only as website display (non-display needs a paid licence). Draft permission requests:
+[`DATA_PERMISSION_REQUESTS.md`](DATA_PERMISSION_REQUESTS.md).
 
 No licence or legal risk has been accepted, by the owner or on the owner's behalf. Until a source
 is permitted, the price adapter is designed but not built, nothing depends on it, and no automated
@@ -57,7 +61,7 @@ Paths that stay within the rules (none chosen yet):
 | Path | What it means | Limits |
 | --- | --- | --- |
 | Ask for written permission | Ask Yahoo, Stooq and the exchanges (Euronext/Oslo Børs, Nasdaq Nordic, LSE, Deutsche Börse, SIX) for permission for private, non-commercial, low-volume automated retrieval and storage; ask exchanges about their MiFIR free-of-charge delayed data | Answers may take time or be no; written permission must be on file before any automated use |
-| Test Massive Stocks Basic for the US | Free account; verify history depth, delisted coverage, raw prices and corporate actions | US only; stored data must be deleted within 30 days if the free plan ends |
+| Test Massive Stocks Basic for the US | Free account; verify history depth, delisted coverage, raw prices and corporate actions | US only; stored data (and price-recreating derived values) must be deleted within 30 days if the licence ends, which needs an approved purge procedure because Phase 2 raw tables block DELETE; no ML training on the data |
 | EODHD Free as a control sample | 20 calls per day for spot checks under explicit private-storage terms | Far too small for production; must not lead to a paid upgrade |
 | Manual browser downloads by the owner | Only where a site's terms allow it | Not daily at scale |
 
