@@ -10,8 +10,10 @@ no paid source is recommended as a fallback or a future upgrade. Evidence:
 
 | Data type | Primary (free) | Secondary / control (free) | Status |
 | --- | --- | --- | --- |
-| Daily prices, US + Europe | Yahoo Finance via yfinance | Stooq (manual), official exchange pages (manual sample) | **Owner accepted the licence risk** (D-031): Yahoo's terms forbid automated collection without permission; used privately at low volume, flagged, replaceable |
-| Splits, dividends | Yahoo (ex-date, amount) | Exchange notices, OAMs, company reports | Yahoo under D-031 (accepted risk); official sources manual |
+| Daily prices, US | **None approved.** Candidate: Massive Stocks Basic (free, personal use, storage only while the plan lasts) | EODHD Free (20 calls/day) as a permitted control sample; official exchange pages (manual) | **Unresolved**; candidate to test |
+| Daily prices, Europe | **None found that is free and permitted** | Official exchange pages (manual sample) | **Unresolved (blocking)** |
+| Potential price source | Yahoo Finance via yfinance | Stooq | **Technically evaluated – licence permission unresolved.** Not approved; no automated downloads, backfills or ingestion |
+| Splits, dividends | Same as prices (unresolved) | Exchange notices, OAMs, company reports (manual) | Unresolved |
 | US fundamentals | **SEC EDGAR** (companyfacts, submissions) | Company reports | Clean: official, free, documented limits, filing dates |
 | European fundamentals | **ESEF/UKSEF annual reports** via filings.xbrl.org and the FCA NSM; announcement time from OAMs and exchange news | Company IR reports (manual) | Partial: annual only, incomplete coverage, no Swiss data, availability often reconstructed |
 | FX to NOK | **Norges Bank** | ECB (after its terms are read) | Clean: NLOD 2.0, no authentication |
@@ -28,36 +30,35 @@ no paid source is recommended as a fallback or a future upgrade. Evidence:
    ESEF). Quarterly and half-year reports are mostly PDF and are not used in Phase 3. True point in
    time is impossible for European history; AlphaDesk builds it forward from its first ingestion
    day.
-3. **Daily prices are the open problem.** No free price source was found whose terms clearly allow
-   automated retrieval and storage for the US and Europe. Yahoo is technically the strongest free
-   candidate but its terms forbid automated collection without permission. Stooq blocks automated
-   access and has no API.
+3. **Daily prices are unresolved.** Each candidate was checked for four separate permissions
+   (automated retrieval, permanent storage, private application, derived datasets). No free source
+   grants all four for US **and** European daily OHLCV. Yahoo is technically the strongest
+   candidate but its terms forbid automated collection without permission. Stooq's terms could not
+   be read and it blocks automated access. Euronext's website terms prohibit robots. Free API plans
+   are either US-only (Massive, Tiingo), forbid permanent storage (Tiingo), leave storage unclear
+   (Alpha Vantage, Twelve Data) or are far too small (EODHD Free: 20 calls/day, 1 year).
+   Massive Stocks Basic is a permitted candidate for **US** prices only, with storage tied to
+   keeping the free account. **For Europe, the price-data requirement remains unresolved.**
 4. **Survivorship-free history before AlphaDesk's first snapshot is not available for free.**
    Backtests over earlier periods are labelled survivorship-biased.
 
-## Decision on prices (made: option B, D-031)
+## Price data: status and compliant paths
 
-The owner chose **option B** on 2026-12-01: accept the licence risk of using Yahoo via yfinance
-for private, non-commercial use. The options considered:
+No licence or legal risk has been accepted, by the owner or on the owner's behalf. Until a source
+is permitted, the price adapter is designed but not built, nothing depends on it, and no automated
+price download, backfill or ingestion runs.
 
-| Option | What happens | Assessment |
+Paths that stay within the rules (none chosen yet):
+
+| Path | What it means | Limits |
 | --- | --- | --- |
-| **A. Ask Yahoo (and Stooq) for written permission first** (recommended) | The owner, or AlphaDesk on the owner's behalf, asks for permission for low-volume, private, non-commercial automated retrieval and storage. No automated price retrieval until a written yes. Phase 3B starts with EDGAR, Norges Bank, ESEF and calendars meanwhile | Follows the rule not to circumvent terms. Risk: no answer, or a no; then prices remain unresolved |
-| B. Owner accepts the licence risk for Yahoo | yfinance is used at low volume, data stored only privately, decision and risk recorded in DECISION_LOG | Fast, but knowingly against Yahoo's terms as written; access can stop at any time |
-| C. Manual downloads by the owner | The owner downloads price files in a browser where terms allow, and AlphaDesk imports them | Within terms, but labour-intensive and not daily for 100+ instruments |
+| Ask for written permission | Ask Yahoo, Stooq and the exchanges (Euronext/Oslo Børs, Nasdaq Nordic, LSE, Deutsche Börse, SIX) for permission for private, non-commercial, low-volume automated retrieval and storage; ask exchanges about their MiFIR free-of-charge delayed data | Answers may take time or be no; written permission must be on file before any automated use |
+| Test Massive Stocks Basic for the US | Free account; verify history depth, delisted coverage, raw prices and corporate actions | US only; stored data must be deleted within 30 days if the free plan ends |
+| EODHD Free as a control sample | 20 calls per day for spot checks under explicit private-storage terms | Far too small for production; must not lead to a paid upgrade |
+| Manual browser downloads by the owner | Only where a site's terms allow it | Not daily at scale |
 
-Conditions that follow from D-031 (binding for the Phase 3B implementation):
-
-- Low volume: one request at a time with a fixed pause, about one daily refresh per instrument
-  after close plus a one-off history backfill, well below any level that could be "high volume".
-- No circumvention: no proxies, rotating IPs or user agents, no CAPTCHA solving, no retry loops
-  around blocks. A block or rate-limit response stops the run and writes a data-quality event.
-- Private storage only; data, rankings and signals are never shown to anyone else.
-- Every Yahoo row carries the flag `price_licence_risk_accepted` and the source `yahoo`, so the
-  dependency stays visible and can be replaced by another free source without touching the quant
-  engine.
-- Yahoo can stop access or change endpoints at any time. AlphaDesk then shows stale-data
-  warnings and no new candidates; it never fills gaps with guesses.
+If none of these produces a permitted source for Europe, AlphaDesk cannot rank European
+instruments on price-based modules, and that is reported rather than worked around.
 
 ## Provider-independent adapter architecture
 
@@ -102,15 +103,16 @@ several and can be replaced without touching the quant engine.
 7. **Source selection**: configuration per data type. Two sources can run side by side for
    reconciliation. Swapping a source = new client + mapper + symbol mappings.
 
-### Handling Yahoo's split-adjusted history (if Yahoo is approved)
+### Handling split-adjusted history (only if a permitted source delivers it)
 
-Yahoo does not document unadjusted historical OHLC. AlphaDesk would:
+Some sources, Yahoo among them, do not deliver unadjusted historical OHLC. If such a source
+becomes permitted, AlphaDesk would:
 - store **forward** daily bars as fetched shortly after each close (no later split applied yet:
   raw by construction), `price_basis = raw`;
 - for **history**, multiply the split-adjusted OHLC back by the cumulative split factor after each
   date, using the split list, and flag those rows `reconstructed_raw` (availability
   `reconstructed`). Test B7 must pass first;
-- never store Yahoo's `Adj Close` as a fact; AlphaDesk derives its own adjusted series from
+- never store a source's adjusted close as a fact; AlphaDesk derives its own adjusted series from
   `corporate_actions` (Phase 2 design).
 
 ## Availability metadata
@@ -148,7 +150,7 @@ issues are written as `data_quality_events`; per-score flags need a Phase 3B/4 m
 
 | Flag | Raised when |
 | --- | --- |
-| `price_licence_risk_accepted` | Price rows come from a source used under an accepted licence risk (Yahoo, D-031) |
+| `price_storage_conditional` | Price rows come from a source whose storage permission ends with the account (e.g. Massive Basic) |
 | `price_reconstructed_raw` | Raw history was derived from split-adjusted data |
 | `price_gaps` | Missing sessions vs the calendar above a threshold |
 | `price_stale` | No new bar for an open session |
@@ -169,9 +171,9 @@ candidate.
 
 | Module | Data used | Consequence of free data |
 | --- | --- | --- |
-| Trend | Raw prices + AlphaDesk's own split-adjusted series | Prices from Yahoo (D-031) once test B passes. Reconstructed history flagged |
-| Momentum | Total-return series (prices + dividends) | Dividend errors outside the US are possible (Yahoo docs); dividends must be checked (C2) |
-| Relative Strength | Instrument vs benchmark | Benchmark computed internally from the stored universe (e.g. equal-weight per region), so no separate index source is needed. Index levels from Yahoo would have the same licence issue |
+| Trend | Raw prices + AlphaDesk's own split-adjusted series | Blocked until a permitted price source exists for the market. Reconstructed history flagged |
+| Momentum | Total-return series (prices + dividends) | Needs permitted dividend data; dividends must be checked against official sources (C2) |
+| Relative Strength | Instrument vs benchmark | Benchmark computed internally from the stored universe (e.g. equal-weight per region), so no separate index source is needed. Third-party index levels would need the same four permissions |
 | Fundamental Quality | US: EDGAR. Europe: annual ESEF/UKSEF | Missing data gives **no score** (`NULL` + reason), never a neutral or high value. Companies with full data are not compared with companies without data unflagged: the score carries its coverage (which metrics were available) and the screener shows it. European scores use annual data only and show the report's age |
 | Volume | Daily volume | European volumes may be primary-exchange only (B8). Use volume relative to the same listing's own history, never absolute volumes across markets |
 | Risk Quality | Prices (volatility, drawdown) | Same dependency on prices as Trend |
@@ -186,8 +188,10 @@ computed. The exact rule is decided when the modules are specified (Phase 4).
 - 0 NOK. No paid sources, paid APIs, subscriptions, data licences or trials that require payment.
 - No hidden costs and no mandatory subscription for normal operation.
 - No dependence on a paid provider for normal operation.
-- Free access ≠ permission. Automated retrieval and permanent private storage must each be allowed
-  by the source's terms, or the source is an unresolved risk and not a mandatory dependency.
+- Free access ≠ permission. Automated retrieval, permanent storage, use in a private application
+  and derived datasets must each be allowed by the source's terms or by written permission.
+  Otherwise the source is "licence permission unresolved" and is not used automatically.
+- No legal or licence risk is accepted on the owner's behalf.
 - Personal, non-commercial use only. AlphaDesk never shows source data, rankings or signals to
   anyone else.
 
@@ -197,16 +201,18 @@ No change to the Phase 2 schema in this phase. Proposed additive Phase 3B migrat
 approval): `raw_payloads` metadata table; an availability-precision column where it applies; new
 values in the `data_source` domain (today only `fmp`, `eodhd`, `sec_edgar`, `fx_provider`,
 `manual`, `derived`), for example `yahoo`, `norges_bank`, `ecb`, `esef`; per-score data-quality
-flags. The `.env.example` entries for FMP and EODHD keys become obsolete and are removed in Phase
-3B (code/config change, not part of this documents-only phase).
+flags. The `.env.example` entry for the FMP key and any other unused provider keys are reviewed in
+Phase 3B (code/config change, not part of this documents-only phase).
 
 ## Decision requested
 
 1. **Approve D-030** (0 NOK permanent, US + all Europe) as recorded in the decision log.
-2. ~~Choose the price option~~ Decided: option B (D-031).
-3. **Approve Phase 3B part 1**: test execution per the test plan for SEC EDGAR, Norges Bank,
-   filings.xbrl.org, Yahoo via yfinance (under D-031) and manual calendar entry, and reading the
-   remaining terms (ECB, FCA Acceptable Use Policy, OAMs, Stooq).
+2. **Note that daily prices remain unresolved**, for Europe in particular, and choose which
+   compliant paths to pursue (permission requests; Massive Basic test for the US; EODHD Free
+   control sample; manual downloads).
+3. **Approve Phase 3B part 1**: test execution for the clean free sources (SEC EDGAR, Norges Bank,
+   filings.xbrl.org, manual calendar entry) per the test plan, and reading the remaining terms
+   (ECB, FCA Acceptable Use Policy, OAMs, Twelve Data storage timeframes).
 4. After the results: final source selection per data type (DECISION_LOG entry), then the
    ingestion implementation.
 

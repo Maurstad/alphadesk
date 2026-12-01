@@ -12,10 +12,11 @@ market is dropped without the owner's approval.
 ## Principles
 
 - **Licence gate first (check G0).** A source is queried automatically only if its terms allow
-  automated retrieval, or the owner has given a written decision for that source. Today that
-  means: SEC EDGAR, Norges Bank and filings.xbrl.org may run; Yahoo/yfinance may run under the
-  owner's recorded risk acceptance (D-031) and its low-volume conditions; **Stooq may not** run
-  automatically. AlphaDesk never circumvents rate limits,
+  automated retrieval, permanent storage, private-application use and derived datasets, or the
+  source has given written permission. Today that
+  means: SEC EDGAR, Norges Bank and filings.xbrl.org may run; Massive Stocks Basic and EODHD Free
+  may run after the owner approves creating the free accounts; **Yahoo/yfinance and Stooq may
+  not** run automatically (licence permission unresolved) until written permission is on file. AlphaDesk never circumvents rate limits,
   robots rules, CAPTCHAs or blocks. A manual check (the owner downloads a file in a browser) is
   allowed only where the source's terms allow it.
 - Same universe, same date window and same checks for each source of the same data type.
@@ -32,7 +33,12 @@ market is dropped without the owner's approval.
 
 | Data type | Source | Automated test allowed now? |
 | --- | --- | --- |
-| Daily prices, dividends, splits | Yahoo via yfinance | Yes, under D-031 (owner accepted the licence risk; low volume, stop on any block) |
+| Daily prices, dividends, splits | Yahoo via yfinance | **No**: technically evaluated – licence permission unresolved; ToS forbid automated collection without permission |
+| Daily prices, US | Massive Stocks Basic (free) | After owner approval of a free account; within 5 requests/minute |
+| Daily prices, control sample | EODHD Free | After owner approval of a free account; within 20 calls/day |
+| Daily prices | Alpha Vantage free, Twelve Data Basic | No, until storage and derived-data permissions are confirmed |
+| Daily prices | Tiingo Starter | No: persistent storage prohibited (excluded) |
+| Daily prices | Euronext website | No: website terms prohibit robots (manual sample only) |
 | Daily prices (control) | Stooq | **No** automated; manual browser download only if Stooq's terms allow it |
 | Daily prices (control) | Official exchange web pages | Manual sample only |
 | US fundamentals | SEC EDGAR | Yes (≤ 10 requests/s, identifying User-Agent) |
@@ -201,9 +207,11 @@ Severity: **B** = blocking (the source is rejected for that data type if it fail
 | ID | Check | Sev |
 | --- | --- | --- |
 | G0.1 | Terms read and quoted: automated retrieval allowed? | B |
-| G0.2 | Terms read and quoted: private, permanent local storage allowed? | B |
-| G0.3 | If either is unclear: written permission from the source, or a recorded owner decision, before any automated test | B |
-| G0.4 | No step requires payment, a trial, or a paid account | B |
+| G0.2 | Terms read and quoted: permanent local storage allowed (and what happens when the account ends)? | B |
+| G0.3 | Terms read and quoted: use in a private application allowed? | B |
+| G0.4 | Terms read and quoted: derived datasets (indicators, scores, adjusted series) allowed and storable? | B |
+| G0.5 | If any of G0.1–G0.4 is unclear or denied: written permission from the source before any automated test. An owner risk acceptance is not a substitute | B |
+| G0.6 | No step requires payment, a trial, or a paid account | B |
 
 ### A. Coverage and identity
 
@@ -318,7 +326,8 @@ the date and library or API version used.
 | SEC EDGAR, Norges Bank, filings.xbrl.org (automated, within published limits) | 0 NOK | yes (Phase 3B start) |
 | ECB, FCA NSM automation, OAMs | 0 NOK | yes, after their terms are read |
 | Manual samples (exchange pages, NSM search, company IR, Stooq browser download if terms allow) | 0 NOK | yes |
-| Yahoo via yfinance (low volume, D-031 conditions) | 0 NOK | yes (Phase 3B start); licence risk accepted by the owner |
+| Massive Stocks Basic, EODHD Free (free accounts) | 0 NOK | yes |
+| Yahoo via yfinance, Stooq | 0 NOK | **not allowed** until written permission is on file |
 
 No step in this plan costs money. Any step that would require payment, a trial or a paid account
 is out of scope (D-030).

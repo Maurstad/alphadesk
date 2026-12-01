@@ -21,18 +21,20 @@ Tests on plain PostgreSQL and on a real local Supabase stack in CI. No market da
 
 Binding constraint (D-030): **data budget 0 NOK, permanently**; all market data from free
 sources; markets are the US and all of Europe. Free access is not permission: a source becomes a
-production dependency only if its terms allow automated retrieval and private storage.
+production dependency only if its terms allow automated retrieval, permanent storage,
+private-application use and derived datasets.
 
 Phase 3A (source evaluation, documents only, revised to free sources):
 `DATA_PROVIDER_EVALUATION.md`, `DATA_PROVIDER_TEST_PLAN.md`, `DATA_PROVIDER_RECOMMENDATION.md`.
-Price source decided: Yahoo via yfinance with the licence risk accepted by the owner (D-031).
-Awaiting approval of Phase 3B.
+Awaiting the owner's review. Daily prices remain unresolved: no free and permitted source was
+found for Europe; Yahoo and Stooq have licence permission unresolved.
 
 Phase 3B (after approval):
 
 1. Test the clean free sources (SEC EDGAR, Norges Bank, filings.xbrl.org) and read the remaining
-   terms (ECB, FCA, national OAMs, Stooq). Test Yahoo prices under the D-031 conditions (low
-   volume, stop on any block, private storage only).
+   terms (ECB, FCA, national OAMs, Twelve Data). Pursue the compliant price paths the owner
+   chooses (permission requests, Massive Basic for the US, EODHD Free control sample); no
+   automated price retrieval from any source without permission.
 2. Additive migrations (with approval): `raw_payloads`, availability precision
    (`exact_timestamp`, `date_only`, `first_observed`, `reconstructed`, `unknown`), new
    `data_source` values, data-quality flags.
