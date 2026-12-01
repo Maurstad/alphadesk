@@ -7,9 +7,9 @@ Status: Phase 1 foundation. Last updated 2026-11-30.
 ```
                 ┌───────────────────────────── server side only ─────────────────────────────┐
  Data providers │  apps/quant-api (FastAPI)                                                  │
- (FMP, EODHD,   │   providers/  →  models/ (normalized)  →  services/ (validate, compute)    │
+ (free only:    │   providers/  →  models/ (normalized)  →  services/ (validate, compute)    │
   SEC EDGAR,  ──┼─▶ scoring/ (interfaces)                     │                              │
-  FX)           │                                              ▼ service_role (bypasses RLS) │
+  Norges Bank)  │                                              ▼ service_role (bypasses RLS) │
                 │                                       Supabase PostgreSQL                  │
                 └──────────────────────────────────────────────┬────────────────────────────┘
                                                                │ anon key + user JWT (RLS)
@@ -23,6 +23,9 @@ Principles:
    `apps/quant-api`. The web app displays stored results; it formats but never computes them.
 2. **Provider independence.** Analysis code consumes normalized models only
    (`app/models/market.py`). Providers implement interfaces in `app/providers/base.py`.
+   Sources are free only (D-030), and a source is connected only when its terms (or written
+   permission) allow automated retrieval, permanent storage, private-application use and derived
+   datasets. No daily price source meets this yet (see `docs/DATA_PROVIDER_RECOMMENDATION.md`).
 3. **Point-in-time correctness.** Every analysis takes an explicit `as_of_date`; data carries
    `fetched_at` and, for fundamentals, `published_at`. See `CLAUDE.md` §8.
 4. **Reproducibility.** Outputs reference an immutable `model_versions` row.

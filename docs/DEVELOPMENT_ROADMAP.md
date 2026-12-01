@@ -9,9 +9,9 @@ portfolio and risk layouts, FastAPI skeleton (config, logging, errors, health, p
 scoring interfaces, data-quality checks), shared contracts, Supabase schema with RLS, CI,
 documentation and tests. **No market data, scores or signals.**
 
-## Phase 2 — Database & data model (implemented, awaiting review)
+## Phase 2 — Database & data model (done)
 
-Migrations 0008–0017: instrument identity history, append-only prices with corrections,
+Migrations 0008–0018: instrument identity history, append-only prices with corrections,
 point-in-time adjusted series, trading calendar, FX traceability, point-in-time fundamentals and
 estimates, technical indicator storage, model history and reproducible outputs, private
 backtest records, data-quality taxonomy and revision trail, user settings, RLS hardening.
@@ -19,13 +19,34 @@ Tests on plain PostgreSQL and on a real local Supabase stack in CI. No market da
 
 ## Phase 3 — Market data (recommended next)
 
-1. Owner chooses data provider(s) and budget; review licence terms.
-2. Implement the chosen price/fundamentals adapter and an FX adapter with recorded fixtures for tests.
-3. Ingestion jobs writing to Supabase (service role), with `data_quality_events`.
-4. Exchange calendars with actual session close times (incl. early closes), loaded **before**
-   prices: the database rejects a price without an open session or available before its close
-   (D-028). Corporate-action handling and adjusted series.
-5. Universe filter (market cap and liquidity in USD) with `universe_snapshots`.
+Binding constraint (D-030): **data budget 0 NOK, permanently**; all market data from free
+sources; markets are the US and all of Europe. Free access is not permission: a source becomes a
+production dependency only if its terms allow automated retrieval, permanent storage,
+private-application use and derived datasets.
+
+Phase 3A (source evaluation, documents only, revised to free sources):
+`DATA_PROVIDER_EVALUATION.md`, `DATA_PROVIDER_TEST_PLAN.md`, `DATA_PROVIDER_RECOMMENDATION.md`,
+`FREE_MARKET_DATA_FEASIBILITY.md`, `DATA_PERMISSION_REQUESTS.md` (drafts, not sent).
+Awaiting the owner's review. Daily prices remain unresolved: no free and permitted source was
+found for Europe; Yahoo and Stooq have licence permission unresolved.
+
+Phase 3B (after approval):
+
+1. Test the clean free sources (SEC EDGAR, Norges Bank, filings.xbrl.org) and read the remaining
+   terms (ECB, FCA, national OAMs, Twelve Data). Pursue the compliant price paths the owner
+   chooses (permission requests, Massive Basic for the US, EODHD Free control sample); no
+   automated price retrieval from any source without permission.
+2. Additive migrations (with approval): `raw_payloads`, availability precision
+   (`exact_timestamp`, `date_only`, `first_observed`, `reconstructed`, `unknown`), new
+   `data_source` values, data-quality flags.
+3. Exchange calendars from official notices, with actual session close times (incl. early
+   closes), loaded **before** prices: the database rejects a price without an open session or
+   available before its close (D-028).
+4. Adapters (client, raw store, mapper) with recorded synthetic fixtures; ingestion jobs writing
+   to Supabase (service role), with `data_quality_events`. Corporate-action handling and adjusted
+   series.
+5. Universe filter (market cap and liquidity in USD) with `universe_snapshots` from the first
+   ingestion day; coverage reported per market (usable / limited / insufficient).
 6. Connect a local or cloud Supabase project (with approval) and sign-in for the owner; save the
    fundamental weight in `user_settings` from the Settings page.
 

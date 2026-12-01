@@ -54,11 +54,20 @@ default 15 %); the other weights scale proportionally. Module definitions: `QUAN
 
 All sections display honest empty states until real data is connected.
 
-## Data providers (candidates; none purchased)
+## Data sources (free only; none connected)
 
-Financial Modeling Prep, EOD Historical Data, SEC EDGAR, and an FX rate provider. Requirements:
-adapter interfaces, server-side credentials, normalized formats, source identification, fetch
-timestamps, validation, error handling and missing-data detection. No fabricated prices.
+Data budget **0 NOK, permanently** (D-030): all market data from free sources, no paid APIs,
+subscriptions, licences or paid trials, and no dependency that assumes a later purchase. Markets:
+the US and all of Europe; coverage is reported honestly per market. Candidates: SEC EDGAR (US
+fundamentals), ESEF/UKSEF annual reports and official announcement services (European
+fundamentals), Norges Bank and ECB (FX) and official exchange notices (calendars). **Daily prices
+are unresolved:** no free source was found whose terms permit automated retrieval, permanent
+storage, private-application use and derived datasets for the US and Europe (see
+`DATA_PROVIDER_RECOMMENDATION.md`). Yahoo Finance and Stooq are potential sources with licence
+permission unresolved, not approved. Requirements: adapter interfaces, normalized formats, source
+identification, fetch timestamps, availability precision, validation, error handling and
+missing-data detection. No fabricated prices. Fewer reliable candidates are preferred over many
+candidates based on weak data.
 
 ## Non-goals
 
@@ -69,6 +78,7 @@ third parties; displaying provider data to other users (licensing).
 
 1. ~~Fundamental quality as a separate gate?~~ Decided: no gate; the owner can set its weight
    (0–50 %, default 15 %), see DECISION_LOG D-017.
-2. Data provider choice and budget (before Phase 3 – Market data).
+2. ~~Data provider budget~~ Decided: 0 NOK, free sources only (D-030). Open: a free and permitted
+   source for daily prices, Europe in particular (before price-based modules).
 3. Risk policy values (risk per trade, max position weight, sector caps, drawdown rules).
 4. Hosting and accounts.

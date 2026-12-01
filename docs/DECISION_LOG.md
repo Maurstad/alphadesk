@@ -149,3 +149,22 @@ with lag 1 executes on the next open session (Monday or later), never on a weeke
 Documented on the column; `nth_trading_session_after(exchange, date, n)` resolves the execution
 date from the calendar and returns NULL where the calendar has gaps. Phase 3 (calendars) and the
 backtesting phase must use it or the same rule.
+
+## 2026-11-30 — Data budget (owner decision, Phase 3A revision)
+
+**D-030 Data budget 0 NOK, permanently; free sources only; US and all of Europe.** All market
+data comes from free sources. No paid APIs, subscriptions, data licences or trials that require
+payment; paid sources are not a fallback or future upgrade, and nothing may assume a later
+purchase. The market universe stays the US and all of Europe (UK, Norway, Sweden, Denmark,
+Finland, the rest of Europe); coverage is reported per market and no market is removed without
+the owner's approval. Free access is not permission: a source becomes a production dependency
+only if its terms allow all four of: automated retrieval, permanent storage, use in a private
+application and derived datasets; otherwise it is "licence permission unresolved" and is not used
+automatically. No legal or licence risk is accepted on the owner's behalf. Rate limits, blocks and access controls are never circumvented. Why: owner decision.
+Expected effect: EODHD (the earlier recommendation) and all paid providers are dropped; US
+fundamentals (SEC EDGAR) and FX (Norges Bank) are well covered; European fundamentals are partial
+(annual ESEF reports, availability often reconstructed); no free and permitted source for daily
+prices was found for Europe (US: a conditional candidate, not implementation-ready until a deletion mechanism is approved), so the price-data requirement remains
+unresolved; Yahoo is technically evaluated with licence permission unresolved. Data-quality flags and an availability precision (`exact_timestamp`,
+`date_only`, `first_observed`, `reconstructed`, `unknown`) make weak data visible instead of
+hiding it. Evidence: `DATA_PROVIDER_EVALUATION.md`.
