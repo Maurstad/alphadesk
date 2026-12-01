@@ -59,7 +59,7 @@ historical data exists, it is used from the start.
 | --- | --- | --- | --- | --- |
 | United States | Massive Stocks Basic | 2 years | **Conditional** | Covers lookbacks up to 252 sessions. Stored data must be deleted within 30 days if the licence ends (decision B-2) |
 | United States | SEC EDGAR | Full filing history | **Approved** | Fundamentals only |
-| All markets | EODHD Free | 1 year | **Approved**, capacity too small | 20 calls/day; useful only to verify samples |
+| All markets | EODHD Free | 1 year | **Conditional** (permission unresolved for the free plan) | 20 calls/day; at most a verification sample, and only after the free-plan terms are confirmed |
 | Euronext markets | Delayed-data files | None (kept about 24 hours) | — | Historical end-of-day products are paid, so excluded |
 | EU-wide | EuroCTP historical files | — | **Blocked** (paid) | €204 per day |
 | UK, Germany, Nordics | Exchange delayed data | None free found | — | Written question added to R3–R5 |
@@ -70,7 +70,8 @@ historical data exists, it is used from the start.
 
 Planned change to the request drafts: R2–R6, R10 and R11 get one extra question asking whether a
 private person may retrieve and store historical daily data once, free of charge. The drafts are
-still not sent; the owner decides (decision A-1).
+still not sent; the owner decides whether to include the question (decision A-2) and whether to
+send any request (decision A-1).
 
 **Honest result:** at 0 NOK today, lawful price backfill exists only for the US, and only
 conditionally. For Europe, backfill depends entirely on written answers. If none arrives, European
@@ -105,7 +106,7 @@ Rules (proposed; decision C-1):
   estimate, never a fill.
 - An instrument with missing modules never receives a full composite score. How the composite
   handles missing modules (for example "not scored" or a clearly labelled partial score) is a
-  Phase 4 model decision, documented with its own model version. Today `stock_scores` requires
+  Phase 4 model decision (C-2), documented with its own model version. Today `stock_scores` requires
   weights for all six modules, so a partial score would need a model rule and possibly an
   additive migration, approved separately.
 - History status and data-quality tier are shown next to every score and in the screener.
@@ -136,12 +137,13 @@ with `pnpm check` and the database tests passing.
 
 ### Stage 0: permissions and owner decisions (no code)
 
-- Owner decides whether to send requests R1–R11 personally (A-1).
-- Owner decides decisions B-1, B-2, C-1 and D-1 (see the decisions document).
+- Owner decides whether to send requests R1–R11 personally (A-1) and whether they include the
+  backfill question (A-2).
+- Owner decides decisions B-1, B-2, C-1, C-2 and D-1 to D-3 (see the decisions document).
 - **Acceptance:** each reply recorded in the feasibility analysis with date and summary; every
   source's readiness class updated only on a clear written answer.
 
-### Stage 1: approved non-price sources
+### Stage 1: approved non-price sources (only after decision D-1)
 
 Calendars (manual, from official notices), Norges Bank FX, SEC EDGAR fundamentals,
 filings.xbrl.org annual reports.
@@ -154,7 +156,7 @@ filings.xbrl.org annual reports.
   values; point-in-time tests proving no record is used before its `available_at`; rate-limit
   test for SEC (≤ 10 requests/s, User-Agent set); calendar tests for early closes and DST.
 
-### Stage 2: additive schema support (migrations, with approval)
+### Stage 2: additive schema support (migrations; only after decision D-2)
 
 `raw_payloads`, availability precision (`exact_timestamp`, `date_only`, `first_observed`,
 `reconstructed`, `unknown`), new `data_source` values, new data-quality kinds (for example
@@ -210,7 +212,7 @@ gaps today:
 - Nasdaq Nordic and EuroCTP blocked at 0 NOK under their current terms.
 - No free European corporate-action feed.
 - No free survivorship-free history before AlphaDesk's first universe snapshot.
-- Spain, Austria, Poland and other venues not yet researched.
+- Spain, Austria, Poland and other venues not yet researched (decision D-3).
 
 ## 9. Out of scope for Phase 3B planning
 
