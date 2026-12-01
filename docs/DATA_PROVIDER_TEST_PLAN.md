@@ -38,7 +38,7 @@ market is dropped without the owner's approval.
 | Daily prices, control sample | EODHD Free | After owner approval of a free account; within 20 calls/day |
 | Daily prices | Alpha Vantage free, Twelve Data Basic | No, until storage and derived-data permissions are confirmed |
 | Daily prices | Tiingo Starter | No: persistent storage prohibited (excluded) |
-| Daily prices | Euronext website | No: website terms prohibit robots (manual sample only) |
+| Daily prices | Euronext website and delayed-data files | No: not approved for implementation – permission unresolved (website terms prohibit robots, read as a summary only); manual sample only |
 | Daily prices (control) | Stooq | **No** automated; manual browser download only if Stooq's terms allow it |
 | Daily prices (control) | Official exchange web pages | Manual sample only |
 | US fundamentals | SEC EDGAR | Yes (≤ 10 requests/s, identifying User-Agent) |

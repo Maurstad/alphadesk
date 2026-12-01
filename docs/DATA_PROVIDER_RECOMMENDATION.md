@@ -34,7 +34,7 @@ no paid source is recommended as a fallback or a future upgrade. Evidence:
    (automated retrieval, permanent storage, private application, derived datasets). No free source
    grants all four for US **and** European daily OHLCV. Yahoo is technically the strongest
    candidate but its terms forbid automated collection without permission. Stooq's terms could not
-   be read and it blocks automated access. Euronext's website terms prohibit robots. Free API plans
+   be read and it blocks automated access. Euronext's website terms prohibit robots (read as a summary only), and automated use of its delayed-data files is not approved for implementation (permission unresolved). Free API plans
    are either US-only (Massive, Tiingo), forbid permanent storage (Tiingo), leave storage unclear
    (Alpha Vantage, Twelve Data) or are far too small (EODHD Free: 20 calls/day, 1 year).
    Massive Stocks Basic is a candidate for **US** prices only: **Conditional – not
@@ -54,18 +54,19 @@ permitted building blocks exist per market) is in
 needed first). **No European market** has documented legal access for automated use. Conclusions for
 the two EU-wide or multi-country sources (identical to the feasibility analysis):
 
-- **EuroCTP: not Permitted.** Display is free for retail investors (Market Data Policy of
+- **EuroCTP: Blocked at 0 NOK until written clarification (not Permitted).** Display is free for retail investors (Market Data Policy of
   12 June 2026, section 3.1). Non-Display Use requires a paid EuroCTP Data Licence (section 3.2),
   with no waiver for retail investors, so automated use is **Prohibited at 0 NOK as written**.
   Whether MiFIR Article 27h gives retail investors a wider free right is an open question of
   interpretation (request R1).
-- **Euronext: not Permitted.** Delayed data is free to view and to download manually (delayed-data
+- **Euronext: Not approved for implementation – permission unresolved.** Delayed data is free to view and to download manually (delayed-data
   terms 2019; no Display Data Fees for delayed display data in the fee schedule effective
   1 October 2026). Euronext says internal, non-commercial use of delayed data does "not usually"
   need a licensing agreement. Under the EMDA effective 1 October 2026, non-display use needs a
   licence and Non-Display Data Fees, and the delayed-data carve-out covers display only.
-  Automated retrieval, permanent storage and automated non-display analysis are **Unknown**; free
-  internal use is not treated as permission to automate (request R2).
+  Automated retrieval, permanent storage and automated non-display analysis are **Unknown**: no
+  document read expressly permits or prohibits them for a private person. Free internal use is not
+  treated as permission to automate (request R2).
 
 The feasibility analysis keeps "free to
 view", "free to download" and "free to use in automated analysis" apart. Draft permission requests:

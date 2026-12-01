@@ -25,18 +25,19 @@ breaking any source's terms?
   charge under MiFIR, but none of the terms read grants free automated retrieval, permanent
   storage, non-display processing and derived datasets to a private person. The status of each
   European market is "Unknown" or "Prohibited" until a written answer arrives.
-- **EuroCTP: not Permitted.** Display is free for retail investors (Market Data Policy of
+- **EuroCTP: Blocked at 0 NOK until written clarification (not Permitted).** Display is free for retail investors (Market Data Policy of
   12 June 2026, section 3.1). Non-Display Use requires a paid EuroCTP Data Licence (section 3.2),
   with no waiver for retail investors, so automated use is **Prohibited at 0 NOK as written**.
   Whether MiFIR Article 27h gives retail investors a wider free right is an open question of
   interpretation (request R1).
-- **Euronext: not Permitted.** Delayed data is free to view and to download manually (delayed-data
+- **Euronext: Not approved for implementation – permission unresolved.** Delayed data is free to view and to download manually (delayed-data
   terms 2019; no Display Data Fees for delayed display data in the fee schedule effective
   1 October 2026). Euronext says internal, non-commercial use of delayed data does "not usually"
   need a licensing agreement. Under the EMDA effective 1 October 2026, non-display use needs a
   licence and Non-Display Data Fees, and the delayed-data carve-out covers display only.
-  Automated retrieval, permanent storage and automated non-display analysis are **Unknown**; free
-  internal use is not treated as permission to automate (request R2).
+  Automated retrieval, permanent storage and automated non-display analysis are **Unknown**: no
+  document read expressly permits or prohibits them for a private person. Free internal use is not
+  treated as permission to automate (request R2).
 
 "Free" means three different things in this document, and they are kept apart (see
 [Free to view, download or use in automated analysis](#free-to-view-download-or-use-in-automated-analysis)):
@@ -326,8 +327,10 @@ Documented, Information Product Fee Schedule effective 1 October 2026:
   non-display fees are shown for redistributors, with a waiver "If a Fee-Liable Circumstance as
   defined in the EMDA does not apply", on application. For the other categories the schedule does
   not say whether delayed non-display is charged.
-- D (website terms, summary only): robots and automated tools are "strictly prohibited";
-  systematic retrieval into databases is prohibited.
+- Website terms (summary only, not verified verbatim): robots and automated tools are reported as
+  "strictly prohibited", and systematic retrieval into databases as prohibited. Whether this
+  applies to the delayed-data file service is not stated, so it is not treated as a documented
+  prohibition of private automated use.
 - D: contact for data licensing is databyeuronext@euronext.com.
 
 Documented ("Types of Market Data Agreements" page, read 2026-12-01; no date or version shown):
@@ -353,7 +356,7 @@ Three questions, kept apart:
 
 | Right | Status | Basis |
 | --- | --- | --- |
-| Automated retrieval | **Unknown** (website robots: Prohibited) | D: downloading is a free Use; D: website terms forbid robots; scripted use of the file service not addressed |
+| Automated retrieval | **Unknown** | D: downloading is a free Use (2019); website terms forbid robots (summary only, not verified verbatim; scope over the file service not stated); scripted use of the file service not addressed |
 | Permanent storage | **Unknown** | D: no storage clause; copying restricted "except as specifically authorized" |
 | Private application use | Display: **Permitted**. Non-display: **Unknown** (EMDA as written: licence and fees) | D: free Use (2019); D: delayed internal use "not usually" needs an agreement; D: EMDA 2026 Internal Use 6.1, 10.2, 10.9 |
 | Derived datasets | Internal: **Unknown**. Distribution: **Prohibited** without authorisation | D: derived data remains Information unless an Original Created Work |
@@ -499,7 +502,7 @@ last column decides whether AlphaDesk can use a source; it requires all four rig
 | Source | Free to view | Free to download (manually) | Free to use in automated analysis |
 | --- | --- | --- | --- |
 | EuroCTP | **Permitted** for retail investors (no Display Fees, policy 3.1) | **Unknown** (end-of-day files contracted separately, policy 4.8) | **Prohibited at 0 NOK as written** (Data Licence before Non-Display Use, policy 3.2; Art. 27h question open) |
-| Euronext delayed data | **Permitted** | **Permitted** (files on the website, 2019 terms) | **Unknown** |
+| Euronext delayed data | **Permitted** | **Permitted** (files on the website, 2019 terms) | **Unknown** (not approved for implementation – permission unresolved) |
 | Nasdaq Nordic delayed data | **Permitted** | **Permitted** (CSV per instrument) | **Prohibited at 0 NOK** (non-display fee-liable) |
 | Deutsche Börse delayed data | **Permitted** (view service) | **Conditional** (file service; MDDA for business entities) | **Unknown** |
 | LSEG delayed data | **Permitted** ("for information purposes only") | **Conditional** (Users "can use"; files per minute) | **Unknown** |

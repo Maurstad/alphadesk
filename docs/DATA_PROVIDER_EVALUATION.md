@@ -231,7 +231,8 @@ charge", but it "may not be further distributed" without a licence. Index data n
 commercial use. **Partly verified (website terms, read only as an extracted summary):** robots and
 automated tools are "strictly prohibited", systematic retrieval to build databases is prohibited,
 and only one temporary copy for personal, non-commercial use is allowed. **Assessment:** automated
-retrieval from the Euronext website is not permitted. The MiFIR free-of-charge delayed data is a
+scraping the Euronext website is not approved, because the website terms (read only as a
+summary) prohibit robots; whether that covers the delayed-data file service is not stated. The MiFIR free-of-charge delayed data is a
 legal basis worth asking Euronext (and Nasdaq Nordic, LSE, Deutsche Börse, SIX) about in writing,
 but no page read grants automated access to daily OHLCV. The delayed-data file service, the
 agreements page ("not usually required" for internal, non-commercial use of delayed data) and the
@@ -252,8 +253,8 @@ readable.
 | Tiingo Starter | ⚠️ | ❌ | ✅ internal only | ❌ persistent | US only | **Excluded** |
 | Massive Stocks Basic | ✅ (API, within rate limits) | ⚠️ only while the free plan lasts; delete within 30 days after | ✅ | ⚠️ results without licensed data | **US only** | **Conditional – not implementation-ready** (deletion mechanism needed first) |
 | Twelve Data Basic | ⚠️ within limits | ❓ timeframes in docs not read | ✅ personal/internal | ⚠️ if not reverse-engineerable | no Nordics; no corporate actions | Unresolved; insufficient |
-| Euronext website | ❌ (summary) | ❌ (summary) | ⚠️ personal only | ❌ (summary) | Euronext markets | **Not permitted** for automation |
-| Euronext delayed-data files (MiFIR) | ❓ (scripted download not addressed) | ❓ | ✅ display; ❓ non-display | ❓ internal; ❌ distribution | Euronext markets | **Unknown**; see feasibility analysis and request R2 |
+| Euronext website | ❌ robots (website terms, summary only) | ❓ (summary: database retrieval prohibited; not verified) | ⚠️ personal only | ❓ (summary only) | Euronext markets | **Not approved for implementation – permission unresolved** |
+| Euronext delayed-data files (MiFIR) | ❓ (scripted download not addressed) | ❓ | ✅ display; ❓ non-display | ❓ internal; ❌ distribution | Euronext markets | **Not approved for implementation – permission unresolved**; see feasibility analysis and request R2 |
 | SEC EDGAR | ✅ (10 req/s, User-Agent) | ✅ public data | ✅ | ✅ | US fundamentals | Permitted |
 | Norges Bank | ✅ ("may be used freely") | ✅ NLOD 2.0 | ✅ | ✅ NLOD 2.0 | NOK FX | Permitted |
 | filings.xbrl.org | ✅ ("no restrictions") | ✅ | ✅ | ✅ | EU/UK annual reports (incomplete) | Permitted |
@@ -363,7 +364,7 @@ cross-check only after their licence is read (unresolved).
 | US daily OHLCV | Massive Stocks Basic | Conditional – not implementation-ready: personal use; no permanent storage after the licence ends; deletion mechanism needed; history depth and delisted coverage to test |
 | US daily OHLCV | Yahoo via yfinance | Technically evaluated – licence permission unresolved |
 | European daily OHLCV | Yahoo via yfinance | Technically evaluated – licence permission unresolved |
-| European daily OHLCV | Stooq, Euronext website, Twelve Data Basic, Alpha Vantage free | Unresolved, not permitted or insufficient |
+| European daily OHLCV | Stooq, Euronext (website and delayed-data files), Twelve Data Basic, Alpha Vantage free | Unresolved or insufficient; Euronext: not approved for implementation – permission unresolved |
 | Small permitted control sample | EODHD Free (20 calls/day, 1 year) | Permitted for private use; far too small for production |
 | Manual control | Official exchange pages, Stooq browser download | Manual only, terms per site |
 | Corporate actions | Yahoo (unresolved); exchange notices, OAMs and company reports | Manual official sources only |
