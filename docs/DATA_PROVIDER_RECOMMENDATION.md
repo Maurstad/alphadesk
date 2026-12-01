@@ -44,6 +44,10 @@ no paid source is recommended as a fallback or a future upgrade. Evidence:
 
 ## Price data: status and compliant paths
 
+A market-by-market feasibility analysis (what a working daily universe needs, and which free,
+permitted building blocks exist per market) is in
+[`FREE_MARKET_DATA_FEASIBILITY.md`](FREE_MARKET_DATA_FEASIBILITY.md).
+
 No licence or legal risk has been accepted, by the owner or on the owner's behalf. Until a source
 is permitted, the price adapter is designed but not built, nothing depends on it, and no automated
 price download, backfill or ingestion runs.
