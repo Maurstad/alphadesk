@@ -51,13 +51,23 @@ permitted building blocks exist per market) is in
 [`FREE_MARKET_DATA_FEASIBILITY.md`](FREE_MARKET_DATA_FEASIBILITY.md). Its result (revised
 2026-12-01, final quality check): at 0 NOK only the **US** can be supported, and only as
 **Conditional – not implementation-ready** (Massive Stocks Basic + SEC EDGAR; deletion mechanism
-needed first). **No European market** has documented legal access for automated use. EuroCTP's
-Market Data Policy (12 June 2026) exempts retail investors from Display Fees but requires a paid
-Data Licence before any Non-Display Use, so automated use is Prohibited at 0 NOK as written;
-whether MiFIR Art. 27h gives retail investors a wider free right is an open question of
-interpretation. Euronext delayed data is documented as free to view and to download, and Euronext
-says internal, non-commercial use of delayed data does "not usually" need a licensing agreement;
-automated retrieval, permanent storage and automated non-display analysis remain Unknown. The feasibility analysis keeps "free to
+needed first). **No European market** has documented legal access for automated use. Conclusions for
+the two EU-wide or multi-country sources (identical to the feasibility analysis):
+
+- **EuroCTP: not Permitted.** Display is free for retail investors (Market Data Policy of
+  12 June 2026, section 3.1). Non-Display Use requires a paid EuroCTP Data Licence (section 3.2),
+  with no waiver for retail investors, so automated use is **Prohibited at 0 NOK as written**.
+  Whether MiFIR Article 27h gives retail investors a wider free right is an open question of
+  interpretation (request R1).
+- **Euronext: not Permitted.** Delayed data is free to view and to download manually (delayed-data
+  terms 2019; no Display Data Fees for delayed display data in the fee schedule effective
+  1 October 2026). Euronext says internal, non-commercial use of delayed data does "not usually"
+  need a licensing agreement. Under the EMDA effective 1 October 2026, non-display use needs a
+  licence and Non-Display Data Fees, and the delayed-data carve-out covers display only.
+  Automated retrieval, permanent storage and automated non-display analysis are **Unknown**; free
+  internal use is not treated as permission to automate (request R2).
+
+The feasibility analysis keeps "free to
 view", "free to download" and "free to use in automated analysis" apart. Draft permission requests:
 [`DATA_PERMISSION_REQUESTS.md`](DATA_PERMISSION_REQUESTS.md).
 

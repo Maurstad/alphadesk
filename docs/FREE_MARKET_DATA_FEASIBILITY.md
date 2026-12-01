@@ -25,12 +25,18 @@ breaking any source's terms?
   charge under MiFIR, but none of the terms read grants free automated retrieval, permanent
   storage, non-display processing and derived datasets to a private person. The status of each
   European market is "Unknown" or "Prohibited" until a written answer arrives.
-- **EuroCTP: not classified as free for AlphaDesk.** The EU consolidated tape launched on
-  14 September 2026. Its Market Data Policy (12 June 2026) exempts Non-Professional Clients,
-  including retail investors, from Display Fees, but requires a EuroCTP Data Licence before any
-  Non-Display Use, with no exemption for retail investors. Whether MiFIR Article 27h gives retail
-  investors a wider free right that covers automated non-display use is an open question of
-  interpretation, which this evaluation does not decide.
+- **EuroCTP: not Permitted.** Display is free for retail investors (Market Data Policy of
+  12 June 2026, section 3.1). Non-Display Use requires a paid EuroCTP Data Licence (section 3.2),
+  with no waiver for retail investors, so automated use is **Prohibited at 0 NOK as written**.
+  Whether MiFIR Article 27h gives retail investors a wider free right is an open question of
+  interpretation (request R1).
+- **Euronext: not Permitted.** Delayed data is free to view and to download manually (delayed-data
+  terms 2019; no Display Data Fees for delayed display data in the fee schedule effective
+  1 October 2026). Euronext says internal, non-commercial use of delayed data does "not usually"
+  need a licensing agreement. Under the EMDA effective 1 October 2026, non-display use needs a
+  licence and Non-Display Data Fees, and the delayed-data carve-out covers display only.
+  Automated retrieval, permanent storage and automated non-display analysis are **Unknown**; free
+  internal use is not treated as permission to automate (request R2).
 
 "Free" means three different things in this document, and they are kept apart (see
 [Free to view, download or use in automated analysis](#free-to-view-download-or-use-in-automated-analysis)):
@@ -255,14 +261,21 @@ Interpretation:
 
 ### Euronext (Oslo, Paris, Amsterdam, Brussels, Lisbon, Dublin, Milan, Athens)
 
-Documents read on 2026-12-01: Terms and Conditions for Delayed Trade Data (© 2019, read in full);
-Euronext Market Data Agreement (EMDA) General Terms and Policies v11.0, applicable from 1 January
-2025 (definitions read verbatim, policies only as summary); Information Product Fee Schedule
-v21.0, effective 1 October 2026 (partly verbatim); press release on agreement changes effective
-1 July and 1 October 2026 (read in full); MiFID II data page and website terms (summary only).
-The press release says the General Terms, Policies and Fee Schedule changed on 1 October 2026,
-but the post-October EMDA text was not found. Separate Oslo Børs terms were not found; Oslo is
-priced in the same fee schedule.
+Documents read on 2026-12-01:
+- **EMDA General Terms and Conditions and Policies, version 21.0, applicable from 1 October 2026**
+  (current). The General Terms and the Internal Use, Redistribution, Service Facilitator,
+  MyMarketData and Audit policies were read verbatim. The Definitions section could not be
+  extracted from the PDF.
+- **Information Product Fee Schedule, version 21.1, applicable from 1 October 2026** (current).
+  Read verbatim except the last footnote, where the extracted text ends.
+- Terms and Conditions for Delayed Trade Data (© 2019), read in full.
+- "Types of Market Data Agreements" page (undated), and the press release on the October 2026
+  changes, both read in full.
+- For definitions only: EMDA version 11.0 (January 2025), because the October 2026 Definitions
+  section could not be read. Definitions quoted from it may have changed.
+- Website terms and the MiFID II data page: summary only.
+
+Separate Oslo Børs terms were not found; Oslo is priced in the same fee schedule.
 
 Documented, delayed-data terms (2019):
 - D: "The right to Use the Data is free of charge and these Terms do not impose any restrictions
@@ -274,21 +287,45 @@ Documented, delayed-data terms (2019):
   agreement.
 - D: the terms do not mention automation, scripts, storage or non-display use.
 
-Documented, EMDA v11.0 and fee schedule:
-- D: "Non-Display Use" is the use of information not provided "through the support of a monitor
-  or screen". "Other Non-Display Activities" include "quantitative analysis" and "portfolio
-  management". "Non-Display Trading Activities" are automated calculations or algorithms "that
-  result into trading decisions".
-- D: "Information" includes "data derived from the Information which does not constitute an
-  Original Created Work".
-- D: a Non-Professional Subscriber is a natural person who "subscribes (i.e., registers and pays)
-  in an individual and personal capacity" and uses the information only for their own property.
-- D: "Non-Display Data Fees apply once per Market Data Client based on the Client Category". The
-  delayed-data fees in the fee schedule are tied to redistribution. No category was found for a
-  private individual's non-display use of delayed data.
-- D (summary only, not verified verbatim): the fee schedule states that no Display Data Fees apply
-  to delayed display data, and EMDA Use Policy 2.4 reportedly says internal use of delayed data is
-  not reportable or fee-liable.
+Documented, EMDA effective 1 October 2026 (section numbers in brackets):
+- D [Internal Use 10.9]: Euronext "will not be required to report and pay for the Market Data
+  Client and its Affiliates Internal Use of Delayed Market Data that is Display Data". This is the
+  only carve-out for delayed data, and it covers **display** only.
+- D [Internal Use 6.1]: non-display use is "subject to the Market Data Client obtaining the
+  appropriate licence for such Use via the Order Form" and paying "the applicable Non-Display Data
+  Fees". [Internal Use 10.2]: non-display use "must be licensed separately". No exemption for
+  delayed data was found.
+- D [Internal Use 1.1, 4.4]: use only "through those means listed in the Order Form"; "an Access ID
+  is required for all Use of Information by Users and Devices".
+- D [Redistribution 8.1.4, 9.4]: Retail Users receive data through a Market Data Client's approved
+  redistribution and "must register ... in the Retail User's name"; Natural User qualification
+  for a Retail User "is therefore not available".
+- D [General Terms 6.1, 6.2]: rights in the Information remain with Euronext; rights in Original
+  Created Works created by the Market Data Client vest in the client.
+- D [General Terms 14.3]: a client may continue "using in perpetuity the Information acquired
+  during the Term", except after a breach for non-payment. No general retention limit was found.
+- D: the readable text does not say whether a natural person can be a Market Data Client, and
+  does not mention automated download.
+- D (EMDA v11.0 definitions, may have changed): "Other Non-Display Activities" include
+  "quantitative analysis" and "portfolio management"; "Information" includes derived data that
+  is not an Original Created Work; a Non-Professional Subscriber "subscribes (i.e., registers and
+  pays)".
+- Correction: an earlier draft cited an "EMDA Use Policy 2.4" saying internal use of delayed data
+  is not reportable or fee-liable. The October 2026 EMDA has no such policy; the matching
+  provision is Internal Use 10.9, and it is limited to display data.
+
+Documented, Information Product Fee Schedule effective 1 October 2026:
+- D: "No Display Data Fees are charged for the Use of Delayed Display Data or Original Created
+  Works."
+- D: "Non-Display Data Fees apply once per Market Data Client based on the Client Category
+  applicable to the Market Data Client, per Information Product."
+- D: "Non-Display Trading Activities means the Use of Non-Display Data as part of automated
+  calculations or algorithms that result into trading decisions."
+- D: the non-display client categories are redistributors, financial institutions, trading
+  venues and datafeed recipients. No category for a private natural person was found. Delayed
+  non-display fees are shown for redistributors, with a waiver "If a Fee-Liable Circumstance as
+  defined in the EMDA does not apply", on application. For the other categories the schedule does
+  not say whether delayed non-display is charged.
 - D (website terms, summary only): robots and automated tools are "strictly prohibited";
   systematic retrieval into databases is prohibited.
 - D: contact for data licensing is databyeuronext@euronext.com.
@@ -309,22 +346,24 @@ Three questions, kept apart:
 - **Automated download** is not documented. The 2019 terms list downloading as a Use but say
   nothing about scripts, and the website terms forbid robots. Free internal use does not by
   itself grant automated retrieval.
-- **Automated non-display analysis** is not documented as free. The EMDA treats quantitative
-  analysis as a non-display activity, and non-display fees are set per client category. Whether
-  the 2019 free terms override that for delayed data, and whether EMDA Use Policy 2.4 applies to a
-  private person who has not registered and paid, is not stated.
+- **Automated non-display analysis** is not documented as free. Under the current EMDA (October
+  2026), the free carve-out for delayed data covers display only, and non-display use needs a
+  licence and Non-Display Data Fees. Whether the EMDA applies to a private person who uses the free
+  delayed files under the 2019 terms, without signing an EMDA, is not stated.
 
 | Right | Status | Basis |
 | --- | --- | --- |
 | Automated retrieval | **Unknown** (website robots: Prohibited) | D: downloading is a free Use; D: website terms forbid robots; scripted use of the file service not addressed |
 | Permanent storage | **Unknown** | D: no storage clause; copying restricted "except as specifically authorized" |
-| Private application use | Display: **Permitted**. Non-display: **Unknown** | D: free Use (2019); D: internal non-commercial delayed use "not usually" needs an agreement; D: EMDA classes quantitative analysis as non-display |
+| Private application use | Display: **Permitted**. Non-display: **Unknown** (EMDA as written: licence and fees) | D: free Use (2019); D: delayed internal use "not usually" needs an agreement; D: EMDA 2026 Internal Use 6.1, 10.2, 10.9 |
 | Derived datasets | Internal: **Unknown**. Distribution: **Prohibited** without authorisation | D: derived data remains Information unless an Original Created Work |
 
 Interpretation:
 - I: Euronext's delayed-data terms are the most permissive wording found in Europe, but they were
-  written in 2019 and do not address automation or non-display use. The newer EMDA framework
-  does. The two documents must be reconciled by Euronext itself.
+  written in 2019 and do not address automation or non-display use. The current EMDA (October
+  2026) does, and for its licensees it makes non-display use of delayed data licence-bound and
+  fee-liable. Which framework governs a private person using the free files must be answered by
+  Euronext itself. Until then, non-display use is not treated as free.
 - I: one written answer from Euronext would cover Norway and seven other countries (request R2).
 - I: delayed files are trade-level and kept about 24 hours, so daily OHLCV would have to be built
   going forward from the first permitted collection day.
@@ -479,10 +518,10 @@ right to be Permitted, or Conditional with conditions AlphaDesk can meet.
 | --- | --- | --- | --- | --- | --- |
 | **United States** | Massive Stocks Basic: **Conditional** (no permanent storage after licence end; 2 years history) | SEC (Permitted); Massive reference data (Conditional) | SEC EDGAR (Permitted, point in time) | Norges Bank (Permitted) | **Conditional – not implementation-ready**: needs an owner-approved deletion mechanism and owner approval of a free account |
 | United Kingdom | LSEG delayed data: **Unknown** | FCA FIRDS/FITRS: **Prohibited** without consent | UKSEF annual reports (Permitted, partial) | Permitted | **No**: legal price access missing |
-| Norway | Euronext: **Unknown** (channel) | ESMA FITRS: Unknown (Norway coverage unverified) | ESEF annual (partial) | Permitted | **No** |
+| Norway | Euronext: **Unknown** (automated use; EMDA: non-display licence) | ESMA FITRS: Unknown (Norway coverage unverified) | ESEF annual (partial) | Permitted | **No** |
 | Sweden, Denmark, Finland | Nasdaq Nordic: **Prohibited at 0 NOK** (non-display) | ESMA FITRS: Unknown | ESEF annual (partial) | Permitted | **No** |
 | Germany | Deutsche Börse: **Unknown** (MDDA business-only) | ESMA FITRS: Unknown | Weak (missing from filings.xbrl.org) | Permitted | **No** |
-| France, Netherlands, Belgium, Portugal, Ireland, Italy, Greece | Euronext: **Unknown** (channel) | ESMA FITRS: Unknown | ESEF annual (partial; Ireland missing) | Permitted | **No** |
+| France, Netherlands, Belgium, Portugal, Ireland, Italy, Greece | Euronext: **Unknown** (automated use; EMDA: non-display licence) | ESMA FITRS: Unknown | ESEF annual (partial; Ireland missing) | Permitted | **No** |
 | Spain | BME: **not yet checked** | ESMA FITRS: Unknown | ESEF annual (partial) | Permitted | **No** (unknown) |
 | Switzerland | SIX closing prices: **Unknown** | Not in FIRDS (outside EU) | No structured free source | Permitted | **No** |
 | Other European markets (Austria, Poland and others) | **not yet checked** | ESMA FITRS: Unknown | ESEF annual (partial) | Permitted | **No** (unknown) |
@@ -546,6 +585,9 @@ Exchanges
 - Euronext delayed data terms: https://www.euronext.com/sites/default/files/stld/terms_and_conditions_for_delayed_data.pdf
 - Euronext types of market data agreements (read 2026-12-01): https://www.euronext.com/en/data/pricing-specs-agreements/data-agreements-types
 - Euronext data agreements (EMDA General Terms and Policies, Fee Schedule): https://www.euronext.com/en/data/market-data/market-data-agreements
+- Euronext documentation centre: https://connect2.euronext.com/data/market-data-agreements
+- EMDA General Terms and Conditions and Policies (effective 1 October 2026, v21.0): https://connect.euronext.com/sites/default/files/documentation/data/EMDA%20General%20Terms%20and%20Conditions%20and%20Policies%20(effective%201%20October%202026)_0.pdf
+- Information Product Fee Schedule (effective 1 October 2026, v21.1): https://connect2.euronext.com/sites/default/files/documentation/data/Information%20Product%20Fee%20Schedule%20%28effective%201%20October%202026%29%20V21.1.pdf
 - Euronext press release on agreement changes (1 July and 1 October 2026): https://www.euronext.com/media/15008/download
 - Euronext MiFID II data: https://www.euronext.com/en/data/market-data/mifid-ii-compliant-data
 - Euronext terms of use: https://euronext.com/en/terms-use

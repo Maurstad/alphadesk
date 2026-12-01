@@ -138,9 +138,14 @@ the other European venues.
 > 3. May I store the downloaded files permanently in a private database on my own computer?
 > 4. May I process the data by machine, without displaying it, to calculate my own indicators,
 >    scores and buy/sell signals? Is this free under the Delayed Data terms, or is it non-display
->    use that requires a licence or fee under the EMDA and the Fee Schedule (1 October 2026)?
-> 5. Does the provision that internal use of delayed data is not reportable or fee-liable (EMDA
->    Use Policy 2.4, as I understand it) apply to a private person without an EMDA?
+>    use that requires a licence or fee under the EMDA and the Information Product Fee Schedule
+>    (both effective 1 October 2026)?
+> 5. Your EMDA (effective 1 October 2026), Internal Use Policy 10.9, removes the reporting and
+>    fee duty only for internal use of Delayed Market Data that is Display Data, and Internal Use
+>    6.1 requires a licence and Non-Display Data Fees for non-display use. Do these provisions apply
+>    to a private person who uses the free delayed files without an EMDA? If so, is there any
+>    licence or waiver that lets one private person use delayed data for non-display purposes free
+>    of charge?
 > 6. May I store the values I calculate (indicators, scores, signals) for my own use only? Nothing
 >    is shown, shared or distributed to anyone.
 >
