@@ -10,7 +10,7 @@ no paid source is recommended as a fallback or a future upgrade. Evidence:
 
 | Data type | Primary (free) | Secondary / control (free) | Status |
 | --- | --- | --- | --- |
-| Daily prices, US | **None approved.** Candidate: Massive Stocks Basic (free, personal use, storage only while the plan lasts) | EODHD Free (20 calls/day) as a permitted control sample; official exchange pages (manual) | **Unresolved**; candidate to test |
+| Daily prices, US | **None approved.** Candidate: Massive Stocks Basic (free, personal use; no permanent storage after the licence ends) | EODHD Free (20 calls/day) as a permitted control sample; official exchange pages (manual) | **Conditional – not implementation-ready**: needs an owner-approved deletion mechanism first |
 | Daily prices, Europe | **None found that is free and permitted** | Official exchange pages (manual sample) | **Unresolved (blocking)** |
 | Potential price source | Yahoo Finance via yfinance | Stooq | **Technically evaluated – licence permission unresolved.** Not approved; no automated downloads, backfills or ingestion |
 | Splits, dividends | Same as prices (unresolved) | Exchange notices, OAMs, company reports (manual) | Unresolved |
@@ -37,8 +37,10 @@ no paid source is recommended as a fallback or a future upgrade. Evidence:
    be read and it blocks automated access. Euronext's website terms prohibit robots. Free API plans
    are either US-only (Massive, Tiingo), forbid permanent storage (Tiingo), leave storage unclear
    (Alpha Vantage, Twelve Data) or are far too small (EODHD Free: 20 calls/day, 1 year).
-   Massive Stocks Basic is a permitted candidate for **US** prices only, with storage tied to
-   keeping the free account. **For Europe, the price-data requirement remains unresolved.**
+   Massive Stocks Basic is a candidate for **US** prices only: **Conditional – not
+   implementation-ready**. Permanent storage after the free licence ends is not permitted, and the
+   append-only Phase 2 tables need an owner-approved deletion mechanism before any integration.
+   **For Europe, the price-data requirement remains unresolved.**
 4. **Survivorship-free history before AlphaDesk's first snapshot is not available for free.**
    Backtests over earlier periods are labelled survivorship-biased.
 
@@ -47,9 +49,14 @@ no paid source is recommended as a fallback or a future upgrade. Evidence:
 A market-by-market feasibility analysis (what a working daily universe needs, and which free,
 permitted building blocks exist per market) is in
 [`FREE_MARKET_DATA_FEASIBILITY.md`](FREE_MARKET_DATA_FEASIBILITY.md). Its result (revised
-2026-12-01): at 0 NOK only the **US** can be supported today, conditionally (Massive Stocks Basic
-+ SEC EDGAR); **no European market** has documented legal access for automated use; EuroCTP is
-free only as website display (non-display needs a paid licence). Draft permission requests:
+2026-12-01, final quality check): at 0 NOK only the **US** can be supported, and only as
+**Conditional – not implementation-ready** (Massive Stocks Basic + SEC EDGAR; deletion mechanism
+needed first). **No European market** has documented legal access for automated use. EuroCTP is
+documented as free for retail investors on its website; its fee schedule prices non-display use,
+and whether MiFIR Art. 27h gives retail investors a wider free right is undecided (status
+Unknown). Euronext delayed data is documented as free to view and to download, but automated
+retrieval and automated non-display analysis are Unknown. The feasibility analysis keeps "free to
+view", "free to download" and "free to use in automated analysis" apart. Draft permission requests:
 [`DATA_PERMISSION_REQUESTS.md`](DATA_PERMISSION_REQUESTS.md).
 
 No licence or legal risk has been accepted, by the owner or on the owner's behalf. Until a source
@@ -61,7 +68,7 @@ Paths that stay within the rules (none chosen yet):
 | Path | What it means | Limits |
 | --- | --- | --- |
 | Ask for written permission | Ask Yahoo, Stooq and the exchanges (Euronext/Oslo Børs, Nasdaq Nordic, LSE, Deutsche Börse, SIX) for permission for private, non-commercial, low-volume automated retrieval and storage; ask exchanges about their MiFIR free-of-charge delayed data | Answers may take time or be no; written permission must be on file before any automated use |
-| Test Massive Stocks Basic for the US | Free account; verify history depth, delisted coverage, raw prices and corporate actions | US only; stored data (and price-recreating derived values) must be deleted within 30 days if the licence ends, which needs an approved purge procedure because Phase 2 raw tables block DELETE; no ML training on the data |
+| Test Massive Stocks Basic for the US | Free account; verify history depth, delisted coverage, raw prices and corporate actions | US only; stored data (and price-recreating derived values) must be deleted within 30 days if the licence ends, which needs an owner-approved deletion mechanism (a new migration, not designed or built in Phase 3A) because Phase 2 raw tables block DELETE; no ML training on the data |
 | EODHD Free as a control sample | 20 calls per day for spot checks under explicit private-storage terms | Far too small for production; must not lead to a paid upgrade |
 | Manual browser downloads by the owner | Only where a site's terms allow it | Not daily at scale |
 

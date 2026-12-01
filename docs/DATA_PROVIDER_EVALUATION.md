@@ -247,9 +247,10 @@ readable.
 | EODHD Free | ✅ (API) | ✅ private, non-commercial | ✅ | ✅ for own use | 20 calls/day, 1 year | Permitted (free-plan scope to confirm); **capacity insufficient** |
 | Alpha Vantage free | ❓ | ❓ | ✅ personal, non-commercial | ❓ | 25 calls/day, 100 days | Unresolved; insufficient |
 | Tiingo Starter | ⚠️ | ❌ | ✅ internal only | ❌ persistent | US only | **Excluded** |
-| Massive Stocks Basic | ✅ (API, within rate limits) | ⚠️ only while the free plan lasts; delete within 30 days after | ✅ | ⚠️ results without licensed data | **US only** | Candidate for US, to test |
+| Massive Stocks Basic | ✅ (API, within rate limits) | ⚠️ only while the free plan lasts; delete within 30 days after | ✅ | ⚠️ results without licensed data | **US only** | **Conditional – not implementation-ready** (deletion mechanism needed first) |
 | Twelve Data Basic | ⚠️ within limits | ❓ timeframes in docs not read | ✅ personal/internal | ⚠️ if not reverse-engineerable | no Nordics; no corporate actions | Unresolved; insufficient |
 | Euronext website | ❌ (summary) | ❌ (summary) | ⚠️ personal only | ❌ (summary) | Euronext markets | **Not permitted** for automation |
+| Euronext delayed-data files (MiFIR) | ❓ (scripted download not addressed) | ❓ | ✅ display; ❓ non-display | ❓ internal; ❌ distribution | Euronext markets | **Unknown**; see feasibility analysis and request R2 |
 | SEC EDGAR | ✅ (10 req/s, User-Agent) | ✅ public data | ✅ | ✅ | US fundamentals | Permitted |
 | Norges Bank | ✅ ("may be used freely") | ✅ NLOD 2.0 | ✅ | ✅ NLOD 2.0 | NOK FX | Permitted |
 | filings.xbrl.org | ✅ ("no restrictions") | ✅ | ✅ | ✅ | EU/UK annual reports (incomplete) | Permitted |
@@ -356,7 +357,7 @@ cross-check only after their licence is read (unresolved).
 
 | Need | Free option | Status |
 | --- | --- | --- |
-| US daily OHLCV | Massive Stocks Basic | Permitted for personal use; storage only while the free plan lasts; history depth and delisted coverage to test |
+| US daily OHLCV | Massive Stocks Basic | Conditional – not implementation-ready: personal use; no permanent storage after the licence ends; deletion mechanism needed; history depth and delisted coverage to test |
 | US daily OHLCV | Yahoo via yfinance | Technically evaluated – licence permission unresolved |
 | European daily OHLCV | Yahoo via yfinance | Technically evaluated – licence permission unresolved |
 | European daily OHLCV | Stooq, Euronext website, Twelve Data Basic, Alpha Vantage free | Unresolved, not permitted or insufficient |
@@ -366,8 +367,9 @@ cross-check only after their licence is read (unresolved).
 | Delisted history | none found that is free and permitted | Survivorship risk |
 
 **Bottom line:** with a 0 NOK budget there is currently **no free and permitted source for daily
-OHLCV covering the US and Europe.** For the US, Massive Stocks Basic is a permitted candidate,
-with storage tied to keeping the free account. For Europe, no compliant automated source was
+OHLCV covering the US and Europe.** For the US, Massive Stocks Basic is a candidate with status
+Conditional – not implementation-ready: storage ends with the free licence, and an approved
+deletion mechanism is needed first. For Europe, no compliant automated source was
 found. **The price-data requirement remains unresolved.** Everything else in the architecture
 (US fundamentals, FX, European annual reports, calendars) has a clean free source.
 

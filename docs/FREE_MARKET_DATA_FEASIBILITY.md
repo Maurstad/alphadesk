@@ -1,6 +1,6 @@
 # Feasibility: a daily universe from free, permitted data (Phase 3A)
 
-Status: **analysis only**, revised 2026-12-01 after a second, deeper licence check. No account
+Status: **analysis only**, revised 2026-12-01 after a second, deeper licence check and a final quality check. No account
 was created, no data downloaded, no API key added and no automated request sent to any data
 source. This builds on [`DATA_PROVIDER_EVALUATION.md`](DATA_PROVIDER_EVALUATION.md), and the
 written requests it proposes are in [`DATA_PERMISSION_REQUESTS.md`](DATA_PERMISSION_REQUESTS.md).
@@ -14,18 +14,29 @@ breaking any source's terms?
 
 **Not today.**
 
-- **US: Conditional.** The US can be supported with conditions: Massive Stocks Basic for prices
-  and SEC EDGAR for fundamentals. The conditions are that stored prices must be deleted if the
-  free licence ends, and the data must stay personal and non-professional.
+- **US: Conditional – not implementation-ready.** Massive Stocks Basic (prices) and SEC EDGAR
+  (fundamentals) cover the US under conditions. **Permanent storage after the free licence ends
+  is not permitted** under the Massive terms examined: stored prices and anything that can
+  recreate them must be deleted within 30 days. The Phase 2 raw tables are append-only and block
+  DELETE, so an approved deletion mechanism is required before any integration. It is not
+  designed or implemented in Phase 3A.
 - **Europe: no documented legal free access.** No European market has documented free legal
   access for AlphaDesk's automated use today. Several exchanges publish delayed data free of
   charge under MiFIR, but none of the terms read grants free automated retrieval, permanent
   storage, non-display processing and derived datasets to a private person. The status of each
   European market is "Unknown" or "Prohibited" until a written answer arrives.
 - **EuroCTP: not classified as free for AlphaDesk.** The EU consolidated tape launched on
-  14 September 2026. It is free for retail investors only as display on the EuroCTP website.
-  Non-display use requires a paid data licence, and the Market Data Policy and General Terms are
-  not publicly readable.
+  14 September 2026. The documented free channel is website access for retail investors.
+  The fee schedule prices non-display use under a paid data licence. MiFIR Article 27h requires
+  free access for retail investors but does not say whether that covers automated non-display
+  use; that is a legal question this evaluation does not decide. The Market Data Policy and
+  General Terms could not be read.
+
+"Free" means three different things in this document, and they are kept apart (see
+[Free to view, download or use in automated analysis](#free-to-view-download-or-use-in-automated-analysis)):
+free to **view** on a website, free to **download** files manually, and free to **use in
+automated analysis** (scripted retrieval, storage and machine calculation). Only the third is
+what AlphaDesk needs.
 
 The universe stays the US and all of Europe (D-030). Markets without legal access are reported as
 uncovered, not removed.
@@ -59,9 +70,19 @@ Permitted, or Conditional with conditions AlphaDesk can meet.
 
 Launch: authorised by ESMA on 27 July 2026, with a transition period to 30 September 2026. Go-live
 on **14 September 2026** (reported by trade press; the owner confirms it). Sources: ESMA press
-release, The TRADE, EuroCTP Fee Schedule dated 22 May 2026. The **Market Data Policy (May 2026)
-and General Terms and Conditions** are named in the fee schedule but were not publicly reachable.
-The EuroCTP website renders only with JavaScript and could not be read from this environment.
+release, The TRADE, EuroCTP Fee Schedule dated 22 May 2026.
+
+Documents not read (checked again on 2026-12-01):
+- **Market Data Policy dated 12 June 2026**: the owner reports it as public. No copy was found
+  through web search, the fee schedule's links or the EuroCTP CDN. The fee schedule refers to a
+  "Market Data Policy (May 2026)".
+- **General Terms and Conditions**: named in the fee schedule, not found.
+- **MyEuroCTP Terms and Conditions (July 2026)**: the file exists on the EuroCTP CDN, but the host
+  refused automated reading from this environment.
+- The EuroCTP website renders only with JavaScript, and the connection was refused here.
+
+These documents may define Display Use and Non-Display Use and may contain a private-user rule.
+Every conclusion below is therefore provisional, and request R1 asks for them.
 
 Documented (Fee Schedule):
 - D: "Non-Professional Clients ... are able to access EuroCTP Market Data free of charge via the
@@ -76,23 +97,47 @@ Documented (Fee Schedule):
 - D: the terms "Display Use" and "Non-Display Use" are not defined in the fee schedule; they refer
   to "the Agreement", which was not readable.
 
-Interpretation:
+Documented (MiFIR as amended by Regulation (EU) 2024/791):
+- D, Art. 27h(1)(b): a CTP may "collect fees from users, while providing access, free of charge,
+  to the consolidated tape to retail investors", academics, civil-society organisations and
+  competent authorities.
+- D, Art. 27h(1)(e): the tape must be "easily accessible, machine-readable and usable for all
+  users, including retail investors".
+- D, recital 28: retail investors should have free access, and the information should be
+  "displayed in a user-friendly and human-readable format". Academics and civil-society
+  organisations get free access "for research purposes".
+- D, recital 26: the CTP may offer a "number of types of licensing for various use cases or
+  users". Art. 13(1) and (3): data policies must be public, and fees must be based on cost plus a
+  reasonable margin.
+- D: Art. 27h contains no wording on display, non-display or non-commercial use. ESMA's Q&A on
+  consolidated tapes read here does not address the question.
+
+Interpretation (not legal advice, and not a conclusion):
 - I: AlphaDesk's daily job would fetch prices and compute indicators, scores and signals by
   machine, without a person viewing the data. Under the industry meaning of the term (for example
-  Nasdaq: non-display is access "by a machine"), this is **Non-Display Use**. The only free
-  channel documented is website display, so AlphaDesk's use is not documented as free.
-- I: a private non-professional investor may be able to get a written waiver. Nothing documented
-  suggests one exists, so it must be asked (request R1).
+  Nasdaq: non-display is access "by a machine"), this is **Non-Display Use**.
+- I: two readings are possible. (a) The free retail right in Art. 27h(1)(b) covers any use by a
+  retail investor, and Art. 27h(1)(e) "machine-readable and usable" supports automated use. (b) The
+  free right is satisfied by human-readable access (recital 28), and EuroCTP may licence
+  non-display use separately (recital 26), as its fee schedule does. The documents read do not
+  settle which reading is right. AlphaDesk does not decide it, and does not treat private
+  non-display use as either free or fee-liable on that basis.
+- I: the only position AlphaDesk can act on is EuroCTP's own written answer (request R1). A
+  regulator's view (ESMA) could be sought if EuroCTP's answer conflicts with Art. 27h.
 
 | Right | Status | Basis |
 | --- | --- | --- |
-| Automated retrieval | **Prohibited at 0 NOK** | D: API access and non-display use are priced; free access is "via the EuroCTP website" |
+| Automated retrieval | **Unknown** (fee schedule: Web API and non-display priced) | D: free access is "via the EuroCTP website"; I: Art. 27h scope for retail automation undecided |
 | Permanent storage | **Unknown** | Policy and terms not readable |
-| Private application use (incl. non-display) | **Prohibited at 0 NOK** (display only: Conditional) | D: non-display requires the paid Data Licence; free display for Non-Professional Clients |
+| Private application use (incl. non-display) | Display: **Permitted** for retail investors. Non-display: **Unknown** (fee schedule: paid Data Licence) | D: fee schedule; D: Art. 27h(1)(b); I: scope undecided |
 | Derived datasets | **Unknown** | Not addressed in the fee schedule |
 
-**Classification: not free for AlphaDesk.** It stays that way until EuroCTP confirms in writing
-that free access covers this use.
+Under the fee schedule as written, automated non-display use costs money, which would make it
+Prohibited at 0 NOK. Because Art. 27h may give retail investors a wider free right, the status is
+kept at Unknown rather than Prohibited until EuroCTP answers.
+
+**Classification: not free for AlphaDesk.** No automated use until EuroCTP confirms in writing
+that free access covers it.
 
 ### Massive (formerly Polygon.io) Stocks Basic, US
 
@@ -141,11 +186,24 @@ Interpretation:
   can recreate prices. They must be deleted within 30 days if the licence ends.
 - I: scores and signals that cannot recreate prices may be kept, but this is a judgement per
   output.
-- I: **conflict with the Phase 2 design.** Raw tables are append-only, and the database blocks
-  DELETE. Using Massive therefore needs a documented, approved purge procedure for Massive-sourced
-  rows (a future migration, not in this phase). Without one, AlphaDesk could not comply with the
-  deletion clause.
 - I: no ML training on Massive data.
+
+**Permanent storage after the free licence ends is not permitted** under the terms examined.
+This is documented, not interpreted: "delete it promptly, and in any event within thirty (30)
+days", including stored copies and caches.
+
+**Status: Conditional – not implementation-ready.** The Phase 2 raw tables are append-only: the
+database blocks UPDATE and DELETE, and corrections are new rows. AlphaDesk therefore cannot
+comply with the deletion clause today. Before any Massive integration, the owner must approve a
+deletion mechanism, which would need at least:
+- a way to remove Massive-sourced raw prices, adjusted series and price-recreating indicators
+  within 30 days, through a new, versioned migration (existing migrations stay unchanged);
+- a record of what was deleted and when, without keeping the data itself;
+- a rule for which scores and signals may be kept (only outputs that cannot recreate prices);
+- backups that expire within 90 days.
+
+Nothing of this is designed or implemented in Phase 3A. It belongs to Phase 3B and needs the
+owner's approval first.
 
 ### Deutsche Börse (Xetra, Börse Frankfurt)
 
@@ -177,28 +235,68 @@ Interpretation:
 
 ### Euronext (Oslo, Paris, Amsterdam, Brussels, Lisbon, Dublin, Milan, Athens)
 
-Documented:
-- D (delayed-data terms, 2019): Euronext must provide delayed data "free of charge, 15 minutes after
-  initial publication". "The right to Use the Data is free of charge and these Terms do not impose
-  any restrictions on the Use". The data "may not be further distributed" without a licence.
-- D (MiFID II data page, partly summary): delayed **post-trade** data as CSV files generated on
-  request via the file download service. Files are kept at least 24 hours, and a per-user
-  application process applies to natural persons. End-of-day and historical data are not described
-  as free. Agreements are on a client portal that was not read.
+Documents read on 2026-12-01: Terms and Conditions for Delayed Trade Data (© 2019, read in full);
+Euronext Market Data Agreement (EMDA) General Terms and Policies v11.0, applicable from 1 January
+2025 (definitions read verbatim, policies only as summary); Information Product Fee Schedule
+v21.0, effective 1 October 2026 (partly verbatim); press release on agreement changes effective
+1 July and 1 October 2026 (read in full); MiFID II data page and website terms (summary only).
+The press release says the General Terms, Policies and Fee Schedule changed on 1 October 2026,
+but the post-October EMDA text was not found. Separate Oslo Børs terms were not found; Oslo is
+priced in the same fee schedule.
+
+Documented, delayed-data terms (2019):
+- D: "The right to Use the Data is free of charge and these Terms do not impose any restrictions
+  on the Use", except distribution. "Use" includes "receiving, accessing, downloading, viewing,
+  using, distributing and/or otherwise providing access".
+- D: the "downloadable Data file is made available on the Euronext website".
+- D: the data "may not be copied or further disseminated, by any media whatsoever, except as
+  specifically authorized by Euronext". Distribution for a fee or commercial benefit requires an
+  agreement.
+- D: the terms do not mention automation, scripts, storage or non-display use.
+
+Documented, EMDA v11.0 and fee schedule:
+- D: "Non-Display Use" is the use of information not provided "through the support of a monitor
+  or screen". "Other Non-Display Activities" include "quantitative analysis" and "portfolio
+  management". "Non-Display Trading Activities" are automated calculations or algorithms "that
+  result into trading decisions".
+- D: "Information" includes "data derived from the Information which does not constitute an
+  Original Created Work".
+- D: a Non-Professional Subscriber is a natural person who "subscribes (i.e., registers and pays)
+  in an individual and personal capacity" and uses the information only for their own property.
+- D: "Non-Display Data Fees apply once per Market Data Client based on the Client Category". The
+  delayed-data fees in the fee schedule are tied to redistribution. No category was found for a
+  private individual's non-display use of delayed data.
+- D (summary only, not verified verbatim): the fee schedule states that no Display Data Fees apply
+  to delayed display data, and EMDA Use Policy 2.4 reportedly says internal use of delayed data is
+  not reportable or fee-liable.
 - D (website terms, summary only): robots and automated tools are "strictly prohibited";
   systematic retrieval into databases is prohibited.
+- D: contact for data licensing is databyeuronext@euronext.com.
+
+Three questions, kept apart:
+- **Free internal use** is documented in the 2019 terms ("free of charge", no restriction on Use).
+- **Automated download** is not documented. The 2019 terms list downloading as a Use but say
+  nothing about scripts, and the website terms forbid robots. Free internal use does not by
+  itself grant automated retrieval.
+- **Automated non-display analysis** is not documented as free. The EMDA treats quantitative
+  analysis as a non-display activity, and non-display fees are set per client category. Whether
+  the 2019 free terms override that for delayed data, and whether EMDA Use Policy 2.4 applies to a
+  private person who has not registered and paid, is not stated.
 
 | Right | Status | Basis |
 | --- | --- | --- |
-| Automated retrieval | **Unknown** (website: Prohibited) | Website terms forbid robots; whether the file download service may be scripted is not stated |
-| Permanent storage | **Conditional** | D: no restrictions on Use, but no further distribution; 2019 terms, current agreements not read |
-| Private application use | **Conditional** | D: Use is free and unrestricted, but the registration conditions for natural persons were not read |
-| Derived datasets | **Conditional** | D: no restriction on Use; distribution needs a licence |
+| Automated retrieval | **Unknown** (website robots: Prohibited) | D: downloading is a free Use; D: website terms forbid robots; scripted use of the file service not addressed |
+| Permanent storage | **Unknown** | D: no storage clause; copying restricted "except as specifically authorized" |
+| Private application use | Display: **Permitted**. Non-display: **Unknown** | D: free Use (2019); D: EMDA classes quantitative analysis as non-display; no private category found |
+| Derived datasets | Internal: **Unknown**. Distribution: **Prohibited** without authorisation | D: derived data remains Information unless an Original Created Work |
 
 Interpretation:
-- I: Euronext's delayed-data terms are the most permissive found in Europe. The blocker is the
-  channel: there is no documented permission to automate the download.
+- I: Euronext's delayed-data terms are the most permissive wording found in Europe, but they were
+  written in 2019 and do not address automation or non-display use. The newer EMDA framework
+  does. The two documents must be reconciled by Euronext itself.
 - I: one written answer from Euronext would cover Norway and seven other countries (request R2).
+- I: delayed files are trade-level and kept about 24 hours, so daily OHLCV would have to be built
+  going forward from the first permitted collection day.
 
 ### Nasdaq Nordic (Stockholm, Copenhagen, Helsinki, Baltics)
 
@@ -323,6 +421,24 @@ Interpretation:
 | Alpha Vantage free | Unknown | Unknown | Permitted (personal) | Unknown |
 | Twelve Data Basic | Conditional | Unknown | Permitted (personal) | Conditional |
 
+## Free to view, download or use in automated analysis
+
+"Free" is not one right. This table keeps three meanings apart for the price sources. Only the
+last column decides whether AlphaDesk can use a source; it requires all four rights above.
+
+| Source | Free to view | Free to download (manually) | Free to use in automated analysis |
+| --- | --- | --- | --- |
+| EuroCTP | **Permitted** for retail investors (website) | **Unknown** (end-of-day files only under the paid Data Licence) | **Unknown** (fee schedule: paid; Art. 27h scope undecided) |
+| Euronext delayed data | **Permitted** | **Permitted** (files on the website, 2019 terms) | **Unknown** |
+| Nasdaq Nordic delayed data | **Permitted** | **Permitted** (CSV per instrument) | **Prohibited at 0 NOK** (non-display fee-liable) |
+| Deutsche Börse delayed data | **Permitted** (view service) | **Conditional** (file service; MDDA for business entities) | **Unknown** |
+| LSEG delayed data | **Permitted** ("for information purposes only") | **Conditional** (Users "can use"; files per minute) | **Unknown** |
+| SIX closing prices | **Unknown** | **Unknown** (files published; free status not stated) | **Unknown** |
+| Massive Stocks Basic (US) | **Conditional** (personal use) | **Conditional** (personal use) | **Conditional – not implementation-ready** (no permanent storage) |
+| Yahoo Finance | **Permitted** (website) | **Unknown** | **Prohibited without permission** |
+| Stooq | **Permitted** (website) | **Unknown** | **Unknown** |
+| EODHD Free (20 calls/day) | **Permitted** | **Permitted** | **Permitted** (too small for a daily universe) |
+
 ## Markets that can be supported at 0 NOK today
 
 "Prices" means daily OHLCV and volume for automated scoring. "Supported" requires every needed
@@ -330,7 +446,7 @@ right to be Permitted, or Conditional with conditions AlphaDesk can meet.
 
 | Market | Daily prices | Universe and liquidity | Fundamentals | FX | Supported at 0 NOK today? |
 | --- | --- | --- | --- | --- | --- |
-| **United States** | Massive Stocks Basic: **Conditional** (delete on licence end; 2 years history) | SEC (Permitted); Massive reference data (Conditional) | SEC EDGAR (Permitted, point in time) | Norges Bank (Permitted) | **Yes, conditionally**: needs an approved purge procedure and owner approval of a free account |
+| **United States** | Massive Stocks Basic: **Conditional** (no permanent storage after licence end; 2 years history) | SEC (Permitted); Massive reference data (Conditional) | SEC EDGAR (Permitted, point in time) | Norges Bank (Permitted) | **Conditional – not implementation-ready**: needs an owner-approved deletion mechanism and owner approval of a free account |
 | United Kingdom | LSEG delayed data: **Unknown** | FCA FIRDS/FITRS: **Prohibited** without consent | UKSEF annual reports (Permitted, partial) | Permitted | **No**: legal price access missing |
 | Norway | Euronext: **Unknown** (channel) | ESMA FITRS: Unknown (Norway coverage unverified) | ESEF annual (partial) | Permitted | **No** |
 | Sweden, Denmark, Finland | Nasdaq Nordic: **Prohibited at 0 NOK** (non-display) | ESMA FITRS: Unknown | ESEF annual (partial) | Permitted | **No** |
@@ -339,7 +455,7 @@ right to be Permitted, or Conditional with conditions AlphaDesk can meet.
 | Spain | BME: **not yet checked** | ESMA FITRS: Unknown | ESEF annual (partial) | Permitted | **No** (unknown) |
 | Switzerland | SIX closing prices: **Unknown** | Not in FIRDS (outside EU) | No structured free source | Permitted | **No** |
 | Other European markets (Austria, Poland and others) | **not yet checked** | ESMA FITRS: Unknown | ESEF annual (partial) | Permitted | **No** (unknown) |
-| EU-wide via EuroCTP | **Prohibited at 0 NOK** for non-display; free only as website display | — | — | — | **No** |
+| EU-wide via EuroCTP | **Unknown** for non-display (fee schedule: paid licence; Art. 27h scope undecided); website display free for retail | — | — | — | **No** |
 
 ### Markets still lacking legal data access
 
@@ -360,8 +476,9 @@ universe is not reduced. These markets are shown as "No data" until access is do
 ## What it would take
 
 1. **US:** the owner approves a free Massive account in Phase 3B, AlphaDesk designs and gets
-   approval for a purge procedure for licensed price rows, and three open points are clarified
-   with Massive: downgrade wording, derived scores, and delisted coverage on the free plan.
+   approval for a deletion mechanism for licensed price rows (a new migration; not in Phase 3A),
+   and the open points are clarified with Massive (R7): downgrade wording, derived scores, and
+   delisted and as-printed coverage on the free plan.
 2. **Europe:** written answers to requests R1–R6. The most valuable are:
    - R2 Euronext: eight countries, including Norway.
    - R1 EuroCTP: all EU venues, if a non-display waiver exists for private investors.
@@ -380,6 +497,8 @@ EuroCTP
 - ESMA press release: https://www.esma.europa.eu/sites/default/files/2026-07/ESMA71-545613100-2975%5FESMA%5Fauthorises%5FEuroCTP%5Fas%5Fthe%5FConsolidated%5FTape%5FProvider%5Ffor%5Fshares%5Fand%5Fexchange-traded%5Ffunds%5F-%5FPress%5Frelease.pdf
 - The TRADE: https://www.thetradenews.com/euroctp-secures-esma-authorisation-to-operate-eu-shares-and-etfs-consolidated-tape/
 - ESMA on consolidated tapes: https://www.esma.europa.eu/press-news/esma-news/esma-clarifies-expectations-run-launch-eus-consolidated-tapes
+- MyEuroCTP Terms and Conditions (not readable from this environment): https://cdn.auth.euroctp.eu/MyEuroCTP_Terms_and_Conditions.pdf
+- MiFIR Art. 27h (ESMA interactive single rulebook) and Regulation (EU) 2024/791, recitals 26, 28 and 33: https://eur-lex.europa.eu/eli/reg/2024/791/oj
 
 Massive
 - Market Data Terms: https://massive.com/legal/market-data-terms-of-service
@@ -392,6 +511,8 @@ Exchanges
 - Deutsche Börse policy FAQ v3.0: https://www.mds.deutsche-boerse.com/resource/blob/5322802/8a82ea41893249520d1b5fb4878c8dad/data/Market%20Data%20Policy%20Guidelines%20and%20FAQ_V3_0.pdf
 - Deutsche Börse MDDA GTC v10.1: https://mds.deutsche-boerse.com/resource/blob/5353324/7f5b78cb801aa717f72d58cac8725956/data/MDDA_GTC_10_1.pdf
 - Euronext delayed data terms: https://www.euronext.com/sites/default/files/stld/terms_and_conditions_for_delayed_data.pdf
+- Euronext data agreements (EMDA General Terms and Policies, Fee Schedule): https://www.euronext.com/en/data/market-data/market-data-agreements
+- Euronext press release on agreement changes (1 July and 1 October 2026): https://www.euronext.com/media/15008/download
 - Euronext MiFID II data: https://www.euronext.com/en/data/market-data/mifid-ii-compliant-data
 - Euronext terms of use: https://euronext.com/en/terms-use
 - Nasdaq MiFID II delayed data: https://www.nasdaq.com/solutions/mifid-ii-delayed-data

@@ -164,7 +164,7 @@ automatically. No legal or licence risk is accepted on the owner's behalf. Rate 
 Expected effect: EODHD (the earlier recommendation) and all paid providers are dropped; US
 fundamentals (SEC EDGAR) and FX (Norges Bank) are well covered; European fundamentals are partial
 (annual ESEF reports, availability often reconstructed); no free and permitted source for daily
-prices was found for Europe (US: a free candidate to test), so the price-data requirement remains
+prices was found for Europe (US: a conditional candidate, not implementation-ready until a deletion mechanism is approved), so the price-data requirement remains
 unresolved; Yahoo is technically evaluated with licence permission unresolved. Data-quality flags and an availability precision (`exact_timestamp`,
 `date_only`, `first_observed`, `reconstructed`, `unknown`) make weak data visible instead of
 hiding it. Evidence: `DATA_PROVIDER_EVALUATION.md`.
