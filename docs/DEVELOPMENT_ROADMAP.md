@@ -31,7 +31,7 @@ price source is approved for production. US: Massive Stocks Basic, Conditional �
 implementation-ready. Europe: permission unresolved for every venue; EuroCTP and Nasdaq Nordic
 blocked at 0 NOK under their current terms.
 
-Phase 3B — implementation planning (documents only; awaiting the owner's review):
+Phase 3B — implementation planning (documents only; planning merged in PR #4):
 `MARKET_DATA_IMPLEMENTATION_PLAN.md`, `MARKET_DATA_COVERAGE_MATRIX.md`,
 `MARKET_DATA_PHASE_3B_DECISIONS.md`. Separates historical backfill from daily collection, adds a
 history status per instrument, and proposes stages that each need the owner's approval:
@@ -51,6 +51,14 @@ history status per instrument, and proposes stages that each need the owner's ap
    project is connected (with approval).
 
 No implementation starts without the owner's approval of the stage.
+
+Owner decisions 2026-12-01 (D-033 to D-037): priority requests R2, R1, R7 and R8, sent only by the
+owner; backfill question in R2–R6, R10 and R11; history status adopted; Stage 1 may start with the
+approved non-price sources; remaining European venues researched as documentation
+(`EUROPEAN_VENUES_RESEARCH.md`, no venue Approved). Stage 1 plan:
+`STAGE_1_IMPLEMENTATION_PLAN.md`. Stage 1 code starts in a separate PR only after the owner approves
+the plan; the first real retrieval from SEC EDGAR or Norges Bank needs a further approval. B-1 and
+B-2 were decided later the same day (D-038, D-039; see stage 3 above); C-2 and D-2 remain open.
 
 ## Phase 4 — Scoring modules
 

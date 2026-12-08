@@ -143,7 +143,8 @@ with `pnpm check` and the database tests passing.
 - Owner decides whether to send requests R1–R11 personally (A-1) and whether they include the
   backfill question (A-2).
 - Owner decides decisions B-1, B-2, C-1, C-2 and D-1 to D-3 (see the decisions document).
-  B-1 and B-2 are decided (D-038, D-039).
+  Decided on 2026-12-01: A-1, A-2, C-1, D-1 and D-3 (D-033 to D-037), B-1 and B-2 (D-038,
+  D-039). Open: C-2 and D-2.
 - **Acceptance:** each reply recorded in the feasibility analysis with date and summary; every
   source's readiness class updated only on a clear written answer.
 
@@ -230,7 +231,7 @@ gaps today:
 - Nasdaq Nordic and EuroCTP blocked at 0 NOK under their current terms.
 - No free European corporate-action feed.
 - No free survivorship-free history before AlphaDesk's first universe snapshot.
-- Spain, Austria, Poland and other venues not yet researched (decision D-3).
+- Remaining European venues researched as documentation (D-037, [`EUROPEAN_VENUES_RESEARCH.md`](EUROPEAN_VENUES_RESEARCH.md)): none is Approved.
 
 ## 9. Out of scope for Phase 3B planning
 

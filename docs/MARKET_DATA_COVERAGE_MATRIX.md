@@ -50,7 +50,13 @@ U = Unknown. "Non-display" means automated analysis by machine (indicators, scor
 | **Alpha Vantage free** | **Insufficient information** | U | U | P (personal) | U | About 100 days on the free plan | Yes | Mainly US | 25 calls/day |
 | **Twelve Data Basic** | **Insufficient information** | C (within limits) | U | P (personal) | C | Unverified | Yes | No Nordic markets | Free-plan storage terms not read; no corporate actions |
 | **Tiingo Starter** | **Blocked** | C | X (no persistent storage) | P (internal) | C | — | Yes | US only | Excluded in Phase 3A |
-| **BME (Spain), Wiener Börse (Austria), GPW (Poland), other venues** | **Insufficient information** | Not researched | Not researched | Not researched | Not researched | Not researched | Not researched | Remaining European markets | Phase 3A did not cover them |
+| **BME (Spain)** | **Blocked** at 0 NOK as written | U | C (licensee terms) | U | X (fee-liable) | Not found free | Not found free | Spain | Details in [`EUROPEAN_VENUES_RESEARCH.md`](EUROPEAN_VENUES_RESEARCH.md) |
+| **Wiener Börse (Austria)** | **Blocked** at 0 NOK as written | C (under contract) | C (under contract) | U | X (direct agreement, fee) | No (on request, priced) | No (licence fee) | Austria | Same research document |
+| **GPW Warsaw (Poland)** | **Blocked** for EOD and history (paid) | U | X for ordered products without consent | U | X as written (licensed) | No (paid) | No (paid) | Poland | Same research document |
+| **BVB Bucharest (Romania)** | **Blocked** without written consent | X (automated programs forbidden) | X without consent | C (strictly personal) | C | Not found | Not found | Romania | Same research document |
+| **Nasdaq Iceland** | **Blocked** at 0 NOK as written (provisional) | C | C | U | X (fee-liable non-display) | Not found | Not found | Iceland | Same research document |
+| **Prague, Budapest, Zagreb, Ljubljana, BSE Sofia, Luxembourg** | **Conditional** (written permission or agreement) | U or C per venue | U or C per venue | C | U or C per venue | Free to view or download on some websites (Budapest, Zagreb, Ljubljana) | Free to view on some websites | Czechia, Hungary, Croatia, Slovenia, Bulgaria, Luxembourg | Free to view is not free to use in automated analysis; Zagreb and Ljubljana derived and non-display fees listed by Wiener Börse; per-venue detail in the research document |
+| **Cyprus, Malta** | **Insufficient information** | U | U | U | U | U | U | Cyprus, Malta | Terms not found |
 
 ### Non-price sources
 
@@ -78,7 +84,9 @@ for production, so **no market has covered daily prices today**.
 | Germany | Deutsche Börse | None found | Conditional (R4) | ESMA FITRS (Conditional) | Weak (missing from filings.xbrl.org) | **Not covered** | Permission; private-person licensee question |
 | France, Netherlands, Belgium, Portugal, Ireland, Italy, Greece | Euronext | None found (R2 asks) | Conditional (R2) | ESMA FITRS (Conditional) | ESEF annual (partial; Ireland missing) | **Not covered** | Permission; history |
 | Switzerland | SIX closing-price files | Unknown (R6) | Insufficient information | Not in FIRDS | None structured | **Not covered** | Permission; universe source |
-| Spain, Austria, Poland and other European markets | Not researched | Not researched | Not researched | ESMA FITRS (Conditional) | ESEF annual (partial) | **Not covered** | Research |
+| Spain, Austria, Poland, Romania, Iceland | None (Blocked at 0 NOK as written, see research) | None found | Blocked at 0 NOK as written | ESMA FITRS (Conditional; Iceland to verify) | ESEF annual (partial) | **Not covered** | Written answer that changes the terms |
+| Czechia, Hungary, Croatia, Slovenia, Bulgaria, Luxembourg | Venue website data (Conditional) | Website history to view or download (Budapest, Zagreb, Ljubljana); use unresolved | Conditional (written permission) | ESMA FITRS (Conditional) | ESEF annual (partial) | **Not covered** | Written permission; no request drafted yet |
+| Cyprus, Malta | Not found | Unknown | Unknown | ESMA FITRS (Conditional) | ESEF annual (partial) | **Not covered** | Terms not found |
 | EU-wide | EuroCTP | Paid | Blocked at 0 NOK as written | — | — | **Not covered** | Written clarification (R1) |
 
 The universe stays the US and all of Europe (D-030). Uncovered markets are shown in the product as
