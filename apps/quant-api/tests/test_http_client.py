@@ -1,10 +1,21 @@
 from __future__ import annotations
 
+import threading
+from datetime import UTC, datetime
+
 import httpx2
 import pytest
 
 from app.models.market import DataSource
-from app.providers.http import ProviderRequestError, RateLimiter, RetryPolicy, SourceHttpClient
+from app.providers.http import (
+    ProviderRequestError,
+    RateLimiter,
+    RetryPolicy,
+    SourceHttpClient,
+    retry_after_seconds,
+)
+
+NOW = datetime(2000, 1, 3, 12, 0, 0, tzinfo=UTC)
 
 URL = "https://data.example.invalid/series"
 USER_AGENT = "AlphaDesk-Test test@example.invalid"
@@ -36,6 +47,7 @@ def make_client(
         transport=handler,
         clock=clock,
         sleep=clock.sleep,
+        wall_clock=lambda: NOW,
     )
 
 
@@ -169,3 +181,134 @@ def test_requires_user_agent_and_positive_rate() -> None:
         RateLimiter(0)
     with pytest.raises(ValueError):
         RetryPolicy(max_attempts=0)
+
+
+@pytest.mark.parametrize("status", [500, 501, 502, 503, 504, 505, 599])
+def test_every_5xx_is_retried(status: int) -> None:
+    responses = iter([httpx2.Response(status), httpx2.Response(200)])
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return next(responses)
+
+    with make_client(httpx2.MockTransport(handler), FakeClock()) as client:
+        assert client.get(URL).status_code == 200
+
+
+def test_honours_retry_after_http_date() -> None:
+    later = "Mon, 03 Jan 2000 12:00:42 GMT"  # 42 s after NOW
+    responses = iter([httpx2.Response(503, headers={"Retry-After": later}), httpx2.Response(200)])
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return next(responses)
+
+    clock = FakeClock()
+    with make_client(httpx2.MockTransport(handler), clock, rps=1000.0) as client:
+        client.get(URL)
+    assert 42.0 in clock.sleeps
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("7", 7.0),
+        (" 120 ", 120.0),
+        ("0", 0.0),
+        ("Mon, 03 Jan 2000 12:00:42 GMT", 42.0),
+        ("Monday, 03-Jan-00 12:01:00 GMT", 60.0),  # obsolete RFC 850 form
+        ("Mon Jan  3 12:00:05 2000", None),  # asctime form has no zone: not trusted
+        ("Mon, 03 Jan 2000 11:00:00 GMT", 0.0),  # date in the past: no extra wait
+        ("-5", None),
+        ("soon", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_retry_after_parsing(value: str | None, expected: float | None) -> None:
+    assert retry_after_seconds(value, NOW) == expected
+
+
+def test_retry_after_is_capped() -> None:
+    policy = RetryPolicy(backoff_base_seconds=1.0)
+    assert policy.delay(1, 10_000.0) == 300.0
+    assert policy.delay(1, 0.0) == 1.0
+
+
+def test_rate_limiter_is_thread_safe() -> None:
+    """Many threads at the same instant still get distinct slots 1/rate apart."""
+    rate = 10.0
+    lock = threading.Lock()
+    waits: list[float] = []
+
+    def frozen_clock() -> float:
+        return 0.0
+
+    def record_sleep(seconds: float) -> None:
+        with lock:
+            waits.append(seconds)
+
+    limiter = RateLimiter(rate, clock=frozen_clock, sleep=record_sleep)
+    starts: list[float] = []
+    barrier = threading.Barrier(40)
+
+    def worker() -> None:
+        barrier.wait()
+        start = limiter.acquire()
+        with lock:
+            starts.append(start)
+
+    threads = [threading.Thread(target=worker) for _ in range(40)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    ordered = sorted(starts)
+    assert len(ordered) == 40
+    assert ordered == pytest.approx([i / rate for i in range(40)])
+    # No one-second window holds more than `rate` starts.
+    assert all(ordered[i + 10] - ordered[i] >= 1.0 - 1e-9 for i in range(len(ordered) - 10))
+    assert len(waits) == 39
+
+
+def test_shared_client_respects_rate_across_threads() -> None:
+    clock = FakeClock()
+    clock_lock = threading.Lock()
+    starts: list[float] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200)
+
+    def frozen() -> float:
+        return 0.0
+
+    def record(seconds: float) -> None:
+        with clock_lock:
+            clock.sleeps.append(seconds)
+
+    client = SourceHttpClient(
+        source=DataSource.SEC_EDGAR,
+        user_agent=USER_AGENT,
+        max_requests_per_second=10.0,
+        transport=httpx2.MockTransport(handler),
+        clock=frozen,
+        sleep=record,
+        wall_clock=lambda: NOW,
+    )
+    original_acquire = client._limiter.acquire
+
+    def tracking_acquire() -> float:
+        start = original_acquire()
+        with clock_lock:
+            starts.append(start)
+        return start
+
+    client._limiter.acquire = tracking_acquire  # type: ignore[method-assign]
+    with client:
+        threads = [threading.Thread(target=client.get, args=(URL,)) for _ in range(30)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+    ordered = sorted(starts)
+    assert len(ordered) == 30
+    assert all(ordered[i + 10] - ordered[i] >= 1.0 - 1e-9 for i in range(len(ordered) - 10))

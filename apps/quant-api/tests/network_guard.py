@@ -1,13 +1,19 @@
 """Blocks real network access in tests.
 
-Any attempt to resolve a host name or connect an IPv4/IPv6 socket raises
-`NetworkAccessError`. Unix-domain sockets stay allowed (local IPC only). HTTP
-tests use `httpx2.MockTransport`, which never opens a socket.
+Covered: TCP and UDP over IPv4/IPv6 (`connect`, `connect_ex`, `sendto`, `sendmsg`),
+`socket.create_connection`, and every name-service lookup in the `socket` module
+(`getaddrinfo`, `gethostbyname`, `gethostbyname_ex`, `gethostbyaddr`, `getnameinfo`,
+`getfqdn`). Each raises `NetworkAccessError`.
+
+Unix-domain sockets stay allowed: they are local IPC (used by the test client's
+event loop and by `socketpair`) and cannot leave the machine. HTTP tests use
+`httpx2.MockTransport`, which never opens a socket.
 """
 
 from __future__ import annotations
 
 import socket
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -17,24 +23,33 @@ class NetworkAccessError(RuntimeError):
     """Raised when a test tries to use the network."""
 
 
-_INET_FAMILIES = (socket.AF_INET, socket.AF_INET6)
+_INET_FAMILIES = frozenset({socket.AF_INET, socket.AF_INET6})
+_LOOKUPS = (
+    "getaddrinfo",
+    "gethostbyname",
+    "gethostbyname_ex",
+    "gethostbyaddr",
+    "getnameinfo",
+    "getfqdn",
+)
 
 
 def _refuse(*_args: Any, **_kwargs: Any) -> Any:
     raise NetworkAccessError("tests must not use the network")
 
 
-def _guarded(original: Any) -> Any:
-    def connect(self: socket.socket, address: Any) -> Any:
+def _guarded(original: Callable[..., Any]) -> Callable[..., Any]:
+    def method(self: socket.socket, *args: Any, **kwargs: Any) -> Any:
         if self.family in _INET_FAMILIES:
-            raise NetworkAccessError("tests must not open network connections")
-        return original(self, address)
+            raise NetworkAccessError("tests must not use IPv4/IPv6 sockets")
+        return original(self, *args, **kwargs)
 
-    return connect
+    return method
 
 
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(socket.socket, "connect", _guarded(socket.socket.connect))
-    monkeypatch.setattr(socket.socket, "connect_ex", _guarded(socket.socket.connect_ex))
+    for name in ("connect", "connect_ex", "sendto", "sendmsg"):
+        monkeypatch.setattr(socket.socket, name, _guarded(getattr(socket.socket, name)))
     monkeypatch.setattr(socket, "create_connection", _refuse)
-    monkeypatch.setattr(socket, "getaddrinfo", _refuse)
+    for name in _LOOKUPS:
+        monkeypatch.setattr(socket, name, _refuse)

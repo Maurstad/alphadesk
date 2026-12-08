@@ -8,6 +8,10 @@ files can be found and removed as one tree (see docs/LICENSED_DATA_PURGE_DESIGN.
 Files are content-addressed: the same bytes fetched on the same UTC day map to the same
 path, so storing twice is idempotent. Writes go to a temporary file first and are then
 renamed, so a crash never leaves a partial payload under its final name.
+
+Symlinks: the configured root is resolved once. Below it, no directory or file may be a
+symbolic link; reads open the file with `O_NOFOLLOW`. A planted link that points outside
+the root therefore makes `save` and `read` fail instead of writing or reading elsewhere.
 """
 
 from __future__ import annotations
@@ -60,7 +64,20 @@ class RawStore:
             raise RawStoreError("raw store is not configured (QUANT_API_RAW_STORE_DIR)")
         if not root.is_absolute():
             raise RawStoreError("raw store root must be an absolute path")
-        self._root = root
+        self._root = root.resolve()
+
+    def _checked(self, relative: PurePosixPath) -> Path:
+        """Absolute path for `relative`; refuses symlinks and anything outside the root."""
+        if relative.is_absolute() or any(part in ("", ".", "..") for part in relative.parts):
+            raise RawStoreError("invalid relative path")
+        current = self._root
+        for part in relative.parts:
+            current = current / part
+            if current.is_symlink():
+                raise RawStoreError("symbolic links are not allowed in the raw store")
+        if not current.resolve(strict=False).is_relative_to(self._root):
+            raise RawStoreError("path escapes the raw store root")
+        return current
 
     def source_dir(self, source: DataSource) -> Path:
         """The directory that holds every payload of one source."""
@@ -78,9 +95,11 @@ class RawStore:
         relative = PurePosixPath(
             source.value, f"{day:%Y}", f"{day:%m}", f"{day:%d}", f"{digest}.{extension}"
         )
-        target = self._root.joinpath(*relative.parts)
+        target = self._checked(relative)
         if not target.exists():
             target.parent.mkdir(parents=True, exist_ok=True)
+            # Re-check after creating directories, in case a link appeared meanwhile.
+            target = self._checked(relative)
             fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=".tmp-")
             try:
                 with os.fdopen(fd, "wb") as handle:
@@ -102,15 +121,17 @@ class RawStore:
     def read(self, record: RawPayloadRecord) -> bytes:
         """Return a stored payload after checking it against its recorded hash."""
         relative = PurePosixPath(record.relative_path)
-        if relative.is_absolute() or ".." in relative.parts:
-            raise RawStoreError("invalid relative path")
-        if relative.parts[0] != record.source.value:
+        if relative.is_absolute() or relative.parts[0] != record.source.value:
             raise RawStoreError("path does not belong to the record's source")
-        target = self._root.joinpath(*relative.parts)
+        target = self._checked(relative)
         try:
-            payload = target.read_bytes()
+            fd = os.open(target, os.O_RDONLY | os.O_NOFOLLOW)
         except FileNotFoundError as exc:
             raise RawStoreError("raw payload is missing") from exc
+        except OSError as exc:  # ELOOP: the final component became a symlink
+            raise RawStoreError("raw payload could not be opened safely") from exc
+        with os.fdopen(fd, "rb") as handle:
+            payload = handle.read()
         if hashlib.sha256(payload).hexdigest() != record.sha256:
             raise RawStoreError("raw payload does not match its recorded hash")
         return payload
