@@ -9,6 +9,7 @@
           "sec_edgar",
           "fx_provider",
           "manual",
+          "derived",
           "demo_fixture"
         ],
         "title": "DataSource",

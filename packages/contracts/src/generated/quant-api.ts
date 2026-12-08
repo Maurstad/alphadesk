@@ -53,7 +53,7 @@ export interface components {
          * @description Identifies where a record came from. `DEMO_FIXTURE` is never production data.
          * @enum {string}
          */
-        DataSource: "fmp" | "eodhd" | "sec_edgar" | "fx_provider" | "manual" | "demo_fixture";
+        DataSource: "fmp" | "eodhd" | "sec_edgar" | "fx_provider" | "manual" | "derived" | "demo_fixture";
         /** ErrorBody */
         ErrorBody: {
             /** Code */

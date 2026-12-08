@@ -1,8 +1,8 @@
 """Registry of known data providers.
 
-Phase 1: no provider is implemented and none is assumed to be available. The
-registry only reports which providers have credentials configured, so the UI
-can show an honest status.
+No provider is implemented yet and none is assumed to be available. The registry
+only reports which providers are configured, so the UI can show an honest status.
+Norges Bank (stored as `fx_provider`, D-036) needs no key and is always configured.
 """
 
 from __future__ import annotations
@@ -40,9 +40,9 @@ def provider_statuses(settings: Settings) -> list[ProviderStatus]:
         ),
         ProviderStatus(
             source=DataSource.FX_PROVIDER,
-            display_name="FX rate provider (to be selected)",
+            display_name="Norges Bank exchange rates",
             capabilities=[_C.FX_RATES],
-            configured=settings.fx_provider_api_key is not None,
+            configured=True,
             implemented=False,
         ),
     ]
