@@ -22,7 +22,9 @@ per provider and market), [`MARKET_DATA_PHASE_3B_DECISIONS.md`](MARKET_DATA_PHAS
 - **Access controls:** robots rules, authentication, CAPTCHA and rate limits are never bypassed.
 - **Database:** the Phase 2 schema and its append-only rules stay as they are. Raw rows are never
   updated or deleted; corrections are new revisions. No deletion or retention change is
-  introduced without the owner's explicit approval (see decision B-2).
+  introduced without the owner's explicit approval. The owner approved the design direction of a
+  narrow, audited purge of licensed Massive data (D-039); its implementation needs a separate
+  approval and new migrations.
 
 ## 2. What was inspected
 
@@ -57,7 +59,7 @@ historical data exists, it is used from the start.
 
 | Market | Backfill source | Depth | Status | Note |
 | --- | --- | --- | --- | --- |
-| United States | Massive Stocks Basic | 2 years | **Conditional** | Covers lookbacks up to 252 sessions. Stored data must be deleted within 30 days if the licence ends (decision B-2) |
+| United States | Massive Stocks Basic | 2 years | **Conditional** | Covers lookbacks up to 252 sessions. Stored data must be deleted within 30 days if the licence ends (purge design D-039, not implemented) |
 | United States | SEC EDGAR | Full filing history | **Approved** | Fundamentals only |
 | All markets | EODHD Free | 1 year | **Conditional** (permission unresolved for the free plan) | 20 calls/day; at most a verification sample, and only after the free-plan terms are confirmed |
 | Euronext markets | Delayed-data files | None (kept about 24 hours) | — | Historical end-of-day products are paid, so excluded |
@@ -125,7 +127,8 @@ Rules (proposed; decision C-1):
 | Corporate actions | Massive (Conditional) | Issuer and exchange notices, manual |
 
 **Is full US and Europe daily coverage achievable at 0 NOK?** Not today. The US is achievable
-once the owner decides on the deletion question and approves a free Massive account. Europe is
+once the free-plan terms are confirmed (R7), the purge mechanism (designed, D-039) is implemented
+and tested, and the owner approves a free Massive account and the first retrieval. Europe is
 technically achievable from exchange delayed-data files, but legally open for every venue. It
 depends on written permission, and some venues (Nasdaq Nordic, EuroCTP) are blocked at 0 NOK
 under their current terms. Coverage will be reported per market and never presented as complete.
@@ -140,6 +143,8 @@ with `pnpm check` and the database tests passing.
 - Owner decides whether to send requests R1–R11 personally (A-1) and whether they include the
   backfill question (A-2).
 - Owner decides decisions B-1, B-2, C-1, C-2 and D-1 to D-3 (see the decisions document).
+  Decided on 2026-12-01: A-1, A-2, C-1, D-1 and D-3 (D-033 to D-037), B-1 and B-2 (D-038,
+  D-039). Open: C-2 and D-2.
 - **Acceptance:** each reply recorded in the feasibility analysis with date and summary; every
   source's readiness class updated only on a clear written answer.
 
@@ -167,18 +172,32 @@ filings.xbrl.org annual reports.
 - **Tests:** migration tests on plain PostgreSQL and local Supabase; RLS tests in `99_rls.sql`;
   UPDATE and DELETE still blocked on raw tables.
 
-### Stage 3: US prices via Massive (only after decisions B-1 and B-2)
+### Stage 3: US prices via Massive (D-038, D-039; each step needs its own approval)
 
-Free account created by the owner; as-printed daily bars; 2-year backfill; daily collection;
-corporate actions; universe snapshots from the first day.
+Massive Stocks Basic is the prioritised US source (D-038) but stays Conditional. The purge
+mechanism comes **before** any Massive integration. Design, implementation, testing and real data
+retrieval are separate steps:
 
-- **Acceptance:** rate limits respected with a client-side limiter; raw bars stored as delivered;
-  adjusted series derived only from `corporate_actions`; prices rejected without an open session
-  (D-028); the approved deletion mechanism (if B-2 allows one) tested end to end; coverage report
-  for the US universe (usable / limited / insufficient).
+| Step | What | Status | Gate |
+| --- | --- | --- | --- |
+| 3a Purge design | [`LICENSED_DATA_PURGE_DESIGN.md`](LICENSED_DATA_PURGE_DESIGN.md): dependency map, provenance, preview, confirmation, audit, backups | Documented (D-039) | Owner reviews the design |
+| 3b Purge implementation | New migrations (Massive `data_source` value, provenance, purge tables and functions); no Massive data | Not started | Owner approves the implementation PR |
+| 3c Purge testing | End-to-end purge on synthetic data, on local PostgreSQL and the local Supabase stack in CI | Not started | Tests pass; owner approves |
+| 3d Licence clarification | Free-plan confirmation of automated retrieval, permanent storage, private use and automated analysis (R7, sent by the owner) | Open | Written answer recorded |
+| 3e Massive integration | Client, mapper, writer with provenance; synthetic fixtures only; no account | Not started | 3a–3d done; owner approves |
+| 3f First real retrieval | Owner creates the free account; backfill and daily collection approved separately | Not started | Separate owner approval per track |
+
+Backfill (up to 2 years if the free plan still offers it) and daily collection stay separate
+tracks with separate approvals. Planned content of 3e and 3f: as-printed daily bars; corporate
+actions; universe snapshots from the first day.
+
+- **Acceptance (3e/3f):** rate limits respected with a client-side limiter; raw bars stored as
+  delivered with `source` and provenance; adjusted series derived only from `corporate_actions`;
+  prices rejected without an open session (D-028); the purge mechanism verified on the stored
+  data; coverage report for the US universe (usable / limited / insufficient).
 - **Tests:** fixtures recorded from synthetic payloads; adapter tests for splits and missing days;
   test that no request exceeds 5 per minute; test that delisted instruments stay in the universe;
-  determinism test for adjusted series.
+  determinism test for adjusted series; every derived row written with `input_sources`.
 
 ### Stage 4: European prices, venue by venue (only after written permission)
 
@@ -217,4 +236,6 @@ gaps today:
 ## 9. Out of scope for Phase 3B planning
 
 Code, migrations, integrations, accounts, API keys, downloads, provider contact, deployment and
-any deletion or retention change. Scoring models belong to Phase 4.
+any deletion or retention change (the purge design in
+[`LICENSED_DATA_PURGE_DESIGN.md`](LICENSED_DATA_PURGE_DESIGN.md) is a plan, not a change). Scoring
+models belong to Phase 4.

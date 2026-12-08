@@ -151,6 +151,22 @@ availability time and reason.
 | Reproducibility | Model version + config hash + weights + fundamental weight + data cutoff on every output |
 | FX | Exact rate row, observation time and source on every conversion |
 
+## Planned: licence-controlled deletion (not implemented)
+
+The current schema **does not support** deleting licensed data: raw and derived tables block
+UPDATE and DELETE for every role, and `data_source` has no value for Massive. The owner approved
+the design direction of a narrow, audited purge for Massive data (D-039); the design is in
+[`LICENSED_DATA_PURGE_DESIGN.md`](LICENSED_DATA_PURGE_DESIGN.md). Planned, in new migrations
+after a separate approval:
+
+- a `data_source` value for Massive;
+- `input_sources` provenance on derived tables (indicators, adjusted series, universe snapshots,
+  regimes, scores, signals, backtests, risk snapshots);
+- `data_licences`, `purge_requests` and `purge_audit` (counts and dates only, never values);
+- purge functions executable only by `service_role`; DELETE allowed only during an approved purge
+  and only for the licensed source's rows; UPDATE stays forbidden; no general DELETE grant and no
+  change to existing RLS.
+
 ## Access control (RLS) (0007, 0017)
 
 | Zone | anon | authenticated | service_role (quant API) |

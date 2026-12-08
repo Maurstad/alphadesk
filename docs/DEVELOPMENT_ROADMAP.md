@@ -41,7 +41,11 @@ history status per instrument, and proposes stages that each need the owner's ap
    SEC EDGAR, filings.xbrl.org.
 2. Additive migrations: `raw_payloads`, availability precision, new `data_source` values,
    data-quality kinds, history status.
-3. US prices via Massive, only after the deletion question (decision B-2) is decided.
+3. US prices via Massive, the prioritised US source (D-038), in this order: purge design (D-039,
+   `LICENSED_DATA_PURGE_DESIGN.md`), purge implementation and testing (new migrations, separate
+   approval), free-plan licence clarification (R7), Massive integration with synthetic fixtures,
+   and the first real retrieval only after a separate owner approval. Backfill and daily
+   collection are approved separately.
 4. European prices venue by venue, only after written permission.
 5. Universe, liquidity and per-market coverage reporting; sign-in and settings when a Supabase
    project is connected (with approval).
@@ -53,8 +57,8 @@ owner; backfill question in R2–R6, R10 and R11; history status adopted; Stage 
 approved non-price sources; remaining European venues researched as documentation
 (`EUROPEAN_VENUES_RESEARCH.md`, no venue Approved). Stage 1 plan:
 `STAGE_1_IMPLEMENTATION_PLAN.md`. Stage 1 code starts in a separate PR only after the owner approves
-the plan; the first real retrieval from SEC EDGAR or Norges Bank needs a further approval. B-1, B-2,
-C-2 and D-2 remain open.
+the plan; the first real retrieval from SEC EDGAR or Norges Bank needs a further approval. B-1 and
+B-2 were decided later the same day (D-038, D-039; see stage 3 above); C-2 and D-2 remain open.
 
 ## Phase 4 — Scoring modules
 

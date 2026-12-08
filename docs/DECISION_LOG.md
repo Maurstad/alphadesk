@@ -205,3 +205,29 @@ SEC or Norges Bank without the owner's separate approval. The plan is
 from daily collection. No market data is downloaded and no venue is contacted. Results:
 `EUROPEAN_VENUES_RESEARCH.md`. Still open: B-1 and B-2 (Massive account and any deletion
 mechanism) await written clarification; D-2 (additive migrations) follows Stage 1.
+
+**D-038 Massive Stocks Basic is the prioritised US price source (2026-12-01).** Decision about
+the data source, not approval of implementation. The owner prioritises Massive Stocks Basic (free
+plan) as the source for US equities and wants to use the available end-of-day history (up to two
+years, if the free plan still offers it). Unchanged: data budget 0 NOK permanently (D-030); the
+universe stays the US and all of Europe. Massive stays **Conditional** until automated retrieval,
+permanent storage, private use and automated analysis are confirmed for the free plan (request
+R7). No account, API key, data retrieval or production integration before that, and the first
+real retrieval needs a separate owner approval. Historical backfill and daily collection are
+assessed and approved separately. This closes open question B-1. Why: owner decision; Massive is
+the only US price candidate found at 0 NOK. Expected effect: the purge mechanism (D-039) comes
+before any Massive integration; the licence clarification stays a separate condition.
+
+**D-039 Design direction for a controlled purge of licensed data (2026-12-01).** Approval of the
+design direction, not of implementation. The owner approves that AlphaDesk plans a narrowly
+scoped, controlled and auditable purge mechanism for Massive data, to meet the provider's deletion
+clause (delete within 30 days after the licence ends) without lifting the append-only rule for
+other data. Requirements: provenance on raw and derived rows; a dependency map covering raw,
+derived and user-owned data; a preview before deletion; explicit authorised confirmation;
+deletion in one transaction with dependencies handled; backups within the allowed retention; an
+audit log without copies of deleted data; purge only by the server with the service role, never
+by `anon` or users. No general DELETE access, no weaker RLS, no edits to existing migrations.
+This closes open question B-2 (option a). Design: `LICENSED_DATA_PURGE_DESIGN.md`. Implementation
+needs a separate PR with new migrations and the owner's approval. Why: owner decision. Expected
+effect: Stage 3 is split into purge design, purge implementation and testing, licence
+clarification, Massive integration and the first real retrieval, in that order.

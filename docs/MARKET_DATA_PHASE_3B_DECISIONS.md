@@ -1,8 +1,10 @@
 # Phase 3B: decisions for the owner
 
-Status: updated 2026-12-01 after the owner's written approval of A-1, A-2, C-1, D-1 and D-3
-(recorded as D-033 to D-037 in [`DECISION_LOG.md`](DECISION_LOG.md)). B-1, B-2, C-2 and D-2 remain
-open; for those, the default in the last column applies. Context: [`MARKET_DATA_IMPLEMENTATION_PLAN.md`](MARKET_DATA_IMPLEMENTATION_PLAN.md)
+Status: updated 2026-12-01. A-1, A-2, C-1, D-1 and D-3 were approved in writing by the owner
+(recorded as D-033 to D-037); B-1 and B-2 were decided by the owner (D-038 Massive as the
+prioritised US source; D-039 purge design direction), all in [`DECISION_LOG.md`](DECISION_LOG.md).
+D-038 and D-039 approve neither implementation nor data retrieval. C-2 and D-2 remain open; for
+those, the default in the last column applies. Context: [`MARKET_DATA_IMPLEMENTATION_PLAN.md`](MARKET_DATA_IMPLEMENTATION_PLAN.md)
 and [`MARKET_DATA_COVERAGE_MATRIX.md`](MARKET_DATA_COVERAGE_MATRIX.md).
 
 ## Already decided (unchanged)
@@ -18,10 +20,12 @@ and [`MARKET_DATA_COVERAGE_MATRIX.md`](MARKET_DATA_COVERAGE_MATRIX.md).
 | D-035 (C-1) | History status Full / Partial / Insufficient / No data; missing history is never replaced by artificial values | `DECISION_LOG.md` |
 | D-036 (D-1) | Stage 1 may start with the approved non-price sources (SEC EDGAR, Norges Bank FX, filings.xbrl.org, official exchange calendars) | `DECISION_LOG.md` |
 | D-037 (D-3) | Documentation-based research of the remaining European venues | `DECISION_LOG.md` |
+| D-038 (B-1) | Massive Stocks Basic is the prioritised US price source; still Conditional until the free-plan terms are confirmed; no account, key or retrieval yet | `DECISION_LOG.md` |
+| D-039 (B-2) | Design direction for a controlled, audited purge of Massive data; design only, not implemented | `DECISION_LOG.md` |
 
 ## Decisions
 
-Status column: **Approved 2026-12-01** or **Open**.
+Status column: **Approved 2026-12-01**, **Decided 2026-12-01** (a direction or source choice, not implementation approval) or **Open**.
 
 ### A. Permissions
 
@@ -34,8 +38,13 @@ Status column: **Approved 2026-12-01** or **Open**.
 
 | Id | Question | Options | Recommendation | Outcome, or default until decided |
 | --- | --- | --- | --- | --- |
-| B-1 (Open) | May the owner create a free Massive account in Phase 3B implementation? | Yes; no; wait for R7 answer | Wait for the R7 clarification first (owner, 2026-12-01) | No account |
-| B-2 (Open) | How should AlphaDesk meet Massive's deletion clause (delete within 30 days if the licence ends), given that raw tables are append-only? | (a) approve a narrowly scoped, audited purge mechanism for licensed rows, added by a new migration; (b) keep Massive data outside the append-only tables (separate licensed store); (c) do not use Massive | Decide after R7; option (a) or (b) only with explicit approval | No deletion or retention change; no Massive data stored |
+| B-1 (**Decided 2026-12-01, D-038**) | May the owner create a free Massive account in Phase 3B implementation? | Yes; no; wait for R7 answer | Wait for the R7 clarification first (owner, 2026-12-01) | **Decided:** Massive Stocks Basic is the prioritised US price source. Still Conditional: no account, API key or retrieval until the licence condition below is met |
+| B-2 (**Decided 2026-12-01, D-039**) | How should AlphaDesk meet Massive's deletion clause (delete within 30 days if the licence ends), given that raw tables are append-only? | (a) approve a narrowly scoped, audited purge mechanism for licensed rows, added by a new migration; (b) keep Massive data outside the append-only tables (separate licensed store); (c) do not use Massive | Decide after R7; option (a) or (b) only with explicit approval | **Decided:** option (a), design direction only ([`LICENSED_DATA_PURGE_DESIGN.md`](LICENSED_DATA_PURGE_DESIGN.md)); implementation in a separate PR after owner approval |
+
+**Condition before any Massive retrieval (not a decision; stays open until met):** automated
+retrieval, permanent storage, private use and automated analysis confirmed for the free plan
+(request R7), the purge mechanism implemented, tested and approved, and a separate owner approval
+of the first real retrieval. Backfill and daily collection are approved separately.
 
 ### C. Scoring with short history
 
