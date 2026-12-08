@@ -60,11 +60,15 @@ class Settings(BaseSettings):
 
     # HTTP client limits per source. Requests per second are upper bounds; SEC's fair
     # access limit is 10/s, so the default stays below it.
-    http_timeout_seconds: float = Field(default=30.0, gt=0, le=300)
+    http_timeout_seconds: float = Field(default=30.0, gt=0, le=300, allow_inf_nan=False)
     http_max_attempts: int = Field(default=5, ge=1, le=10)
-    sec_edgar_max_requests_per_second: float = Field(default=5.0, gt=0, le=10)
-    norges_bank_max_requests_per_second: float = Field(default=1.0, gt=0, le=10)
-    xbrl_filings_max_requests_per_second: float = Field(default=1.0, gt=0, le=10)
+    sec_edgar_max_requests_per_second: float = Field(default=5.0, gt=0, le=10, allow_inf_nan=False)
+    norges_bank_max_requests_per_second: float = Field(
+        default=1.0, gt=0, le=10, allow_inf_nan=False
+    )
+    xbrl_filings_max_requests_per_second: float = Field(
+        default=1.0, gt=0, le=10, allow_inf_nan=False
+    )
 
     @field_validator("base_currency")
     @classmethod

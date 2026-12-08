@@ -16,7 +16,22 @@ whole transport call, and the next slot starts `1 / rate` after that call has re
 So at most one request of a client is in flight, and the gap between two request starts
 is never shorter than `1 / rate`, however threads are scheduled (a thread paused inside the
 call only delays the next request). A client may be shared between threads. The limit is
-per client and per process; use one client per source.
+per client, and there is exactly one client per source (see below).
+
+One client per source: `SourceHttpClient` cannot be constructed directly. Clients come
+only from a `SourceClientRegistry`, which creates at most one client (and so one rate
+limiter) per `DataSource` and hands the same instance to every adapter that asks for that
+source. Application code uses the process-wide registry from `get_client_registry()`;
+adapters receive their client from it and never build one. Tests build their own
+registry with a `transport_factory` that returns `httpx2.MockTransport`.
+
+Lifecycle: the process-wide registry is created on first use from settings. Clients are
+created lazily, on the first `client(source)` call, and opening one sends nothing. The API
+closes the registry when the application shuts down (FastAPI lifespan), and a batch job
+must call `close_client_registry()` when it finishes (or use the registry as a context
+manager). Closing releases every client's connections; a closed registry refuses to hand
+out clients, and the next `get_client_registry()` builds a fresh one. Close only after
+every adapter call has returned: closing does not wait for requests in flight.
 
 Proxies: environment proxy settings are ignored (`trust_env=False`), so every request goes
 through the rate-limited transport. A proxy, if one is ever needed, must be configured
@@ -25,6 +40,7 @@ explicitly in a later change.
 
 from __future__ import annotations
 
+import math
 import threading
 import time
 from collections.abc import Callable, Mapping
@@ -35,6 +51,8 @@ from typing import TypeVar
 
 import httpx2
 
+from app import __version__
+from app.core.config import Settings, get_settings
 from app.models.market import DataSource
 
 TOO_MANY_REQUESTS = 429
@@ -71,8 +89,8 @@ class RateLimiter:
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
-        if max_per_second <= 0:
-            raise ValueError("max_per_second must be positive")
+        if not math.isfinite(max_per_second) or max_per_second <= 0:
+            raise ValueError("max_per_second must be a positive, finite number")
         self._interval = 1.0 / max_per_second
         self._clock = clock
         self._sleep = sleep
@@ -115,8 +133,9 @@ class RetryPolicy:
     def __post_init__(self) -> None:
         if self.max_attempts < 1:
             raise ValueError("max_attempts must be at least 1")
-        if self.backoff_base_seconds < 0 or self.backoff_max_seconds < 0:
-            raise ValueError("backoff must not be negative")
+        for value in (self.backoff_base_seconds, self.backoff_max_seconds):
+            if not math.isfinite(value) or value < 0:
+                raise ValueError("backoff must be a finite, non-negative number")
 
     def delay(self, attempt: int, retry_after: float | None) -> float:
         """Seconds to wait after failed attempt number `attempt` (1-based)."""
@@ -147,31 +166,42 @@ def retry_after_seconds(value: str | None, now: datetime) -> float | None:
     return max((when - now).total_seconds(), 0.0)
 
 
+# Only `SourceClientRegistry` holds this object, so only it can construct clients.
+_REGISTRY_KEY = object()
+
+# Sent to sources that ask for no identification. Names the software, no contact details.
+GENERIC_USER_AGENT = f"AlphaDesk/{__version__} (private research)"
+
+
 class SourceHttpClient:
-    """HTTP access for one data source. Use as a context manager to release connections."""
+    """HTTP access for one data source. Obtain it from a `SourceClientRegistry`."""
 
     def __init__(
         self,
         *,
+        registry_key: object,
         source: DataSource,
         user_agent: str,
         max_requests_per_second: float,
-        timeout_seconds: float = 30.0,
-        retry: RetryPolicy | None = None,
-        transport: httpx2.BaseTransport | None = None,
-        clock: Callable[[], float] = time.monotonic,
-        sleep: Callable[[float], None] = time.sleep,
-        wall_clock: Callable[[], datetime] = lambda: datetime.now(tz=UTC),
+        timeout_seconds: float,
+        retry: RetryPolicy,
+        transport: httpx2.BaseTransport | None,
+        clock: Callable[[], float],
+        sleep: Callable[[float], None],
+        wall_clock: Callable[[], datetime],
     ) -> None:
-        if not user_agent.strip():
-            raise ValueError("user_agent is required")
+        if registry_key is not _REGISTRY_KEY:
+            raise TypeError(
+                "SourceHttpClient is created only by SourceClientRegistry; "
+                "use get_client_registry().client(source)"
+            )
         self.source = source
-        self._retry = retry or RetryPolicy()
+        self._retry = retry
         self._sleep = sleep
         self._wall_clock = wall_clock
         self._limiter = RateLimiter(max_requests_per_second, clock=clock, sleep=sleep)
         self._client = httpx2.Client(
-            headers={"User-Agent": user_agent.strip(), "Accept-Encoding": "gzip, deflate"},
+            headers={"User-Agent": user_agent, "Accept-Encoding": "gzip, deflate"},
             timeout=timeout_seconds,
             transport=RateLimitedTransport(transport or httpx2.HTTPTransport(), self._limiter),
             follow_redirects=False,
@@ -212,3 +242,146 @@ class SourceHttpClient:
                 )
             self._sleep(self._retry.delay(attempt, retry_after))
         raise AssertionError("unreachable")  # pragma: no cover
+
+
+@dataclass(frozen=True)
+class SourceClientConfig:
+    """How the one client of a source is built."""
+
+    user_agent: str
+    max_requests_per_second: float
+    timeout_seconds: float = 30.0
+    retry: RetryPolicy = RetryPolicy()
+
+    def __post_init__(self) -> None:
+        cleaned = self.user_agent.strip()
+        if not cleaned or any(ch in cleaned for ch in "\r\n"):
+            raise ValueError("user_agent is required and must be one line")
+        object.__setattr__(self, "user_agent", cleaned)
+        if not math.isfinite(self.max_requests_per_second) or self.max_requests_per_second <= 0:
+            raise ValueError("max_requests_per_second must be a positive, finite number")
+        if not math.isfinite(self.timeout_seconds) or self.timeout_seconds <= 0:
+            raise ValueError("timeout_seconds must be a positive, finite number")
+
+
+class SourceNotConfiguredError(Exception):
+    """No client can be built for this source (missing configuration). Fail closed."""
+
+
+class SourceClientRegistry:
+    """Owns at most one `SourceHttpClient`, and so one rate limiter, per data source.
+
+    Thread-safe: concurrent first calls for one source create exactly one client.
+    """
+
+    def __init__(
+        self,
+        configs: Mapping[DataSource, SourceClientConfig],
+        *,
+        transport_factory: Callable[[DataSource], httpx2.BaseTransport] | None = None,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+        wall_clock: Callable[[], datetime] = lambda: datetime.now(tz=UTC),
+    ) -> None:
+        self._configs = dict(configs)
+        self._transport_factory = transport_factory
+        self._clock = clock
+        self._sleep = sleep
+        self._wall_clock = wall_clock
+        self._clients: dict[DataSource, SourceHttpClient] = {}
+        self._lock = threading.Lock()
+        self._closed = False
+
+    @classmethod
+    def from_settings(
+        cls,
+        settings: Settings,
+        *,
+        transport_factory: Callable[[DataSource], httpx2.BaseTransport] | None = None,
+    ) -> SourceClientRegistry:
+        """Configs for the approved Stage 1 sources. SEC needs its User-Agent configured."""
+        retry = RetryPolicy(max_attempts=settings.http_max_attempts)
+        timeout = settings.http_timeout_seconds
+        configs = {
+            DataSource.FX_PROVIDER: SourceClientConfig(
+                user_agent=GENERIC_USER_AGENT,
+                max_requests_per_second=settings.norges_bank_max_requests_per_second,
+                timeout_seconds=timeout,
+                retry=retry,
+            )
+        }
+        if settings.sec_edgar_user_agent is not None:
+            configs[DataSource.SEC_EDGAR] = SourceClientConfig(
+                user_agent=settings.sec_edgar_user_agent,
+                max_requests_per_second=settings.sec_edgar_max_requests_per_second,
+                timeout_seconds=timeout,
+                retry=retry,
+            )
+        return cls(configs, transport_factory=transport_factory)
+
+    def client(self, source: DataSource) -> SourceHttpClient:
+        """The shared client for `source`, created on first use."""
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("the source client registry is closed")
+            existing = self._clients.get(source)
+            if existing is not None:
+                return existing
+            config = self._configs.get(source)
+            if config is None:
+                raise SourceNotConfiguredError(f"{source.value}: no HTTP client is configured")
+            transport = self._transport_factory(source) if self._transport_factory else None
+            created = SourceHttpClient(
+                registry_key=_REGISTRY_KEY,
+                source=source,
+                user_agent=config.user_agent,
+                max_requests_per_second=config.max_requests_per_second,
+                timeout_seconds=config.timeout_seconds,
+                retry=config.retry,
+                transport=transport,
+                clock=self._clock,
+                sleep=self._sleep,
+                wall_clock=self._wall_clock,
+            )
+            self._clients[source] = created
+            return created
+
+    @property
+    def closed(self) -> bool:
+        return self._closed
+
+    def close(self) -> None:
+        """Release every client's connections. Idempotent."""
+        with self._lock:
+            self._closed = True
+            clients, self._clients = list(self._clients.values()), {}
+        for client in clients:
+            client.close()
+
+    def __enter__(self) -> SourceClientRegistry:
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        self.close()
+
+
+_process_registry: SourceClientRegistry | None = None
+_process_lock = threading.Lock()
+
+
+def get_client_registry() -> SourceClientRegistry:
+    """The process-wide registry: the normal way adapters obtain their client."""
+    global _process_registry
+    with _process_lock:
+        if _process_registry is None or _process_registry.closed:
+            _process_registry = SourceClientRegistry.from_settings(get_settings())
+        return _process_registry
+
+
+def close_client_registry() -> None:
+    """Close the process-wide registry, if one exists. Safe to call more than once."""
+    global _process_registry
+    with _process_lock:
+        registry, _process_registry = _process_registry, None
+    if registry is not None:
+        registry.close()

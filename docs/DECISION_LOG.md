@@ -245,7 +245,10 @@ registry names the FX source "Norges Bank exchange rates" (stored as `fx_provide
 drops the unused FX API-key setting. (6) Safety rules from the owner's security review: the HTTP
 client serializes request starts per client (the lock is held across the wait and the transport
 call, and the next start is counted from the end of the previous call), ignores proxy settings
-from the environment, and should be shared by all threads that call one source; the raw store
+from the environment, and exists once per source: clients come only from a
+`SourceClientRegistry` (the process-wide one via `get_client_registry()`, closed on API shutdown
+or by `close_client_registry()` in batch jobs), so every adapter of one source shares one rate
+limit; rate and timeout settings must be finite; the raw store
 works relative to open directory descriptors (`O_DIRECTORY | O_NOFOLLOW` per component, temporary
 file created with `O_EXCL` and renamed in the same directory) and refuses to start on a platform
 without these operations; the test network guard blocks every outbound `connect*`/`send*` method

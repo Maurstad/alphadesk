@@ -14,6 +14,8 @@ from app.providers.http import (
     ProviderRequestError,
     RateLimiter,
     RetryPolicy,
+    SourceClientConfig,
+    SourceClientRegistry,
     SourceHttpClient,
     retry_after_seconds,
 )
@@ -42,16 +44,20 @@ class FakeClock:
 def make_client(
     handler: httpx2.MockTransport, clock: FakeClock, *, rps: float = 10.0, attempts: int = 3
 ) -> SourceHttpClient:
-    return SourceHttpClient(
-        source=DataSource.SEC_EDGAR,
-        user_agent=USER_AGENT,
-        max_requests_per_second=rps,
-        retry=RetryPolicy(max_attempts=attempts, backoff_base_seconds=1.0),
-        transport=handler,
+    registry = SourceClientRegistry(
+        {
+            DataSource.SEC_EDGAR: SourceClientConfig(
+                user_agent=USER_AGENT,
+                max_requests_per_second=rps,
+                retry=RetryPolicy(max_attempts=attempts, backoff_base_seconds=1.0),
+            )
+        },
+        transport_factory=lambda _source: handler,
         clock=clock,
         sleep=clock.sleep,
         wall_clock=lambda: NOW,
     )
+    return registry.client(DataSource.SEC_EDGAR)
 
 
 def test_returns_success_and_sends_user_agent() -> None:
@@ -170,7 +176,7 @@ def test_redirects_are_not_followed() -> None:
 
 def test_requires_user_agent_and_positive_rate() -> None:
     with pytest.raises(ValueError):
-        SourceHttpClient(source=DataSource.SEC_EDGAR, user_agent=" ", max_requests_per_second=1)
+        SourceClientConfig(user_agent=" ", max_requests_per_second=1)
     with pytest.raises(ValueError):
         RateLimiter(0)
     with pytest.raises(ValueError):
@@ -293,14 +299,12 @@ def test_transport_entries_respect_rate_under_adverse_scheduling() -> None:
         time.sleep(next_delay() / 2)  # pause between reading the clock and acting on it
         return value
 
-    client = SourceHttpClient(
-        source=DataSource.SEC_EDGAR,
-        user_agent=USER_AGENT,
-        max_requests_per_second=rate,
-        transport=httpx2.MockTransport(handler),
+    client = SourceClientRegistry(
+        {DataSource.SEC_EDGAR: SourceClientConfig(USER_AGENT, rate)},
+        transport_factory=lambda _source: httpx2.MockTransport(handler),
         clock=jittery_clock,
         wall_clock=lambda: NOW,
-    )
+    ).client(DataSource.SEC_EDGAR)
     barrier = threading.Barrier(24)
 
     def worker() -> None:
