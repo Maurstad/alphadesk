@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import logging
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,6 +15,7 @@ from app.api.routes import health, models
 from app.core.config import Settings, get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
+from app.providers.http import close_client_registry
 from app.schemas.common import ErrorResponse
 
 logger = logging.getLogger("alphadesk.api")
@@ -25,6 +27,15 @@ ERROR_RESPONSES: dict[int | str, dict[str, object]] = {
 }
 
 
+@asynccontextmanager
+async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Release shared data-source HTTP clients when the application stops."""
+    try:
+        yield
+    finally:
+        close_client_registry()
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level, settings.log_json)
@@ -34,6 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version=__version__,
         docs_url="/docs" if settings.environment != "production" else None,
         redoc_url=None,
+        lifespan=_lifespan,
     )
     app.add_middleware(
         CORSMiddleware,

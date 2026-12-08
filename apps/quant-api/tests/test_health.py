@@ -23,7 +23,10 @@ def test_health_reports_no_provider_as_implemented(client: TestClient) -> None:
     providers = client.get("/health").json()["providers"]
     assert {p["source"] for p in providers} == {"fmp", "eodhd", "sec_edgar", "fx_provider"}
     assert all(p["implemented"] is False for p in providers)
-    assert all(p["configured"] is False for p in providers)
+    configured = {p["source"] for p in providers if p["configured"]}
+    # Norges Bank (stored as fx_provider) needs no credentials; the others need keys or a
+    # User-Agent that is not set in tests.
+    assert configured == {"fx_provider"}
 
 
 def test_health_never_leaks_secrets() -> None:

@@ -8,6 +8,16 @@ from fastapi.testclient import TestClient
 
 from app.core.config import Settings, get_settings
 from app.main import create_app
+from tests import network_guard
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _no_network() -> Iterator[None]:
+    """Every test runs with real network access blocked (see tests/network_guard.py)."""
+    patch = pytest.MonkeyPatch()
+    network_guard.install(patch)
+    yield
+    patch.undo()
 
 
 @pytest.fixture

@@ -231,3 +231,27 @@ This closes open question B-2 (option a). Design: `LICENSED_DATA_PURGE_DESIGN.md
 needs a separate PR with new migrations and the owner's approval. Why: owner decision. Expected
 effect: Stage 3 is split into purge design, purge implementation and testing, licence
 clarification, Massive integration and the first real retrieval, in that order.
+
+**D-040 Stage 1, PR S1-1: foundation without network or database (2026-12-08).** The owner
+approved S1-1 from the Stage 1 and purge plan. Recorded choices: (1) `httpx2` moves from a test
+dependency to a runtime dependency of the quant API, because every Stage 1 adapter needs one HTTP
+client with rate limiting, timeouts and retries, and the project already tests with it; no other
+dependency is added. (2) psycopg 3 is the approved direction for database access in S1-2; S1-1
+adds no database code. (3) `FundamentalFact.published_at` means public availability (for SEC: the
+filing's acceptance time) and is the only timestamp point-in-time analysis uses; `filed_at` is the
+informational filing time, kept separate, matching `fundamentals.filed_at`. (4) The Python
+`DataSource` gains `derived` to match the database domain; `massive` is not added. (5) The provider
+registry names the FX source "Norges Bank exchange rates" (stored as `fx_provider`, D-036) and
+drops the unused FX API-key setting. (6) Safety rules from the owner's security review: the HTTP
+client serializes request starts per client (the lock is held across the wait and the transport
+call, and the next start is counted from the end of the previous call), ignores proxy settings
+from the environment, and exists once per source: clients come only from a
+`SourceClientRegistry` (the process-wide one via `get_client_registry()`, closed on API shutdown
+or by `close_client_registry()` in batch jobs), so every adapter of one source shares one rate
+limit; rate and timeout settings must be finite; the raw store
+works relative to open directory descriptors (`O_DIRECTORY | O_NOFOLLOW` per component, temporary
+file created with `O_EXCL` and renamed in the same directory) and refuses to start on a platform
+without these operations; the test network guard blocks every outbound `connect*`/`send*` method
+of IPv4/IPv6 sockets and all name lookups, while Unix-domain sockets keep working. Why: owner approval of the plan. Expected effect: later
+Stage 1 PRs build on one client, one raw store and models that mirror the Phase 2 tables. No data
+is fetched, no migration is added, and tests cannot open network sockets.
