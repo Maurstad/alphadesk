@@ -242,6 +242,13 @@ filing's acceptance time) and is the only timestamp point-in-time analysis uses;
 informational filing time, kept separate, matching `fundamentals.filed_at`. (4) The Python
 `DataSource` gains `derived` to match the database domain; `massive` is not added. (5) The provider
 registry names the FX source "Norges Bank exchange rates" (stored as `fx_provider`, D-036) and
-drops the unused FX API-key setting. Why: owner approval of the plan. Expected effect: later
+drops the unused FX API-key setting. (6) Safety rules from the owner's security review: the HTTP
+client serializes request starts per client (the lock is held across the wait and the transport
+call, and the next start is counted from the end of the previous call), ignores proxy settings
+from the environment, and should be shared by all threads that call one source; the raw store
+works relative to open directory descriptors (`O_DIRECTORY | O_NOFOLLOW` per component, temporary
+file created with `O_EXCL` and renamed in the same directory) and refuses to start on a platform
+without these operations; the test network guard blocks every outbound `connect*`/`send*` method
+of IPv4/IPv6 sockets and all name lookups, while Unix-domain sockets keep working. Why: owner approval of the plan. Expected effect: later
 Stage 1 PRs build on one client, one raw store and models that mirror the Phase 2 tables. No data
 is fetched, no migration is added, and tests cannot open network sockets.

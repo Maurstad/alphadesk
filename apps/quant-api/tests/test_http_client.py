@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import itertools
+import random
 import threading
+import time
 from datetime import UTC, datetime
 
 import httpx2
@@ -81,15 +84,6 @@ def test_rate_limit_never_exceeds_ten_per_second() -> None:
     # Any 11 consecutive requests span at least one second.
     assert all(starts[i + 10] - starts[i] >= 1.0 - 1e-9 for i in range(len(starts) - 10))
     assert starts[1] - starts[0] == pytest.approx(0.1)
-
-
-def test_rate_limiter_does_not_wait_when_calls_are_spaced() -> None:
-    clock = FakeClock()
-    limiter = RateLimiter(2.0, clock=clock, sleep=clock.sleep)
-    limiter.acquire()
-    clock.now += 5
-    limiter.acquire()
-    assert clock.sleeps == []
 
 
 def test_retries_429_and_5xx_with_backoff_then_succeeds() -> None:
@@ -233,82 +227,116 @@ def test_retry_after_is_capped() -> None:
     assert policy.delay(1, 0.0) == 1.0
 
 
-def test_rate_limiter_is_thread_safe() -> None:
-    """Many threads at the same instant still get distinct slots 1/rate apart."""
-    rate = 10.0
-    lock = threading.Lock()
-    waits: list[float] = []
-
-    def frozen_clock() -> float:
-        return 0.0
-
-    def record_sleep(seconds: float) -> None:
-        with lock:
-            waits.append(seconds)
-
-    limiter = RateLimiter(rate, clock=frozen_clock, sleep=record_sleep)
-    starts: list[float] = []
-    barrier = threading.Barrier(40)
-
-    def worker() -> None:
-        barrier.wait()
-        start = limiter.acquire()
-        with lock:
-            starts.append(start)
-
-    threads = [threading.Thread(target=worker) for _ in range(40)]
-    for thread in threads:
-        thread.start()
-    for thread in threads:
-        thread.join()
-
-    ordered = sorted(starts)
-    assert len(ordered) == 40
-    assert ordered == pytest.approx([i / rate for i in range(40)])
-    # No one-second window holds more than `rate` starts.
-    assert all(ordered[i + 10] - ordered[i] >= 1.0 - 1e-9 for i in range(len(ordered) - 10))
-    assert len(waits) == 39
-
-
-def test_shared_client_respects_rate_across_threads() -> None:
+def test_rate_limiter_does_not_wait_when_calls_are_spaced() -> None:
     clock = FakeClock()
-    clock_lock = threading.Lock()
+    limiter = RateLimiter(2.0, clock=clock, sleep=clock.sleep)
+    limiter.run(lambda: None)
+    clock.now += 5
+    limiter.run(lambda: None)
+    assert clock.sleeps == []
+
+
+def test_next_slot_counts_from_the_end_of_the_previous_call() -> None:
+    clock = FakeClock()
+    limiter = RateLimiter(10.0, clock=clock, sleep=clock.sleep)
     starts: list[float] = []
+
+    def slow_action() -> None:
+        starts.append(clock.now)
+        clock.now += 0.3  # the call itself takes 0.3 s
+
+    limiter.run(slow_action)
+    limiter.run(slow_action)
+    assert starts == [0.0, pytest.approx(0.4)]
+
+
+def test_failed_action_still_reserves_the_gap() -> None:
+    clock = FakeClock()
+    limiter = RateLimiter(10.0, clock=clock, sleep=clock.sleep)
+
+    def boom() -> None:
+        raise RuntimeError("simulated")
+
+    with pytest.raises(RuntimeError):
+        limiter.run(boom)
+    limiter.run(lambda: None)
+    assert clock.sleeps == [pytest.approx(0.1)]
+
+
+def test_transport_entries_respect_rate_under_adverse_scheduling() -> None:
+    """Real clock and real threads: handler entry times are spaced by >= 1/rate.
+
+    Threads start in a burst with seeded random delays, the handler pauses for random
+    times, and the limiter's clock randomly yields the CPU, to provoke bad interleavings.
+    """
+    rate = 40.0
+    interval = 1.0 / rate
+    entries: list[float] = []
+    entries_lock = threading.Lock()
+    rng = random.Random(20001203)  # noqa: S311 - fixed seed: reproducible test delays
+    delays = [rng.uniform(0, 0.004) for _ in range(200)]
+    delay_lock = threading.Lock()
+
+    def next_delay() -> float:
+        with delay_lock:
+            return delays.pop() if delays else 0.0
 
     def handler(request: httpx2.Request) -> httpx2.Response:
+        now = time.monotonic()
+        with entries_lock:
+            entries.append(now)
+        time.sleep(next_delay())
         return httpx2.Response(200)
 
-    def frozen() -> float:
-        return 0.0
-
-    def record(seconds: float) -> None:
-        with clock_lock:
-            clock.sleeps.append(seconds)
+    def jittery_clock() -> float:
+        value = time.monotonic()
+        time.sleep(next_delay() / 2)  # pause between reading the clock and acting on it
+        return value
 
     client = SourceHttpClient(
         source=DataSource.SEC_EDGAR,
         user_agent=USER_AGENT,
-        max_requests_per_second=10.0,
+        max_requests_per_second=rate,
         transport=httpx2.MockTransport(handler),
-        clock=frozen,
-        sleep=record,
+        clock=jittery_clock,
         wall_clock=lambda: NOW,
     )
-    original_acquire = client._limiter.acquire
+    barrier = threading.Barrier(24)
 
-    def tracking_acquire() -> float:
-        start = original_acquire()
-        with clock_lock:
-            starts.append(start)
-        return start
+    def worker() -> None:
+        barrier.wait()
+        time.sleep(next_delay())
+        client.get(URL)
 
-    client._limiter.acquire = tracking_acquire  # type: ignore[method-assign]
     with client:
-        threads = [threading.Thread(target=client.get, args=(URL,)) for _ in range(30)]
+        threads = [threading.Thread(target=worker) for _ in range(24)]
         for thread in threads:
             thread.start()
         for thread in threads:
             thread.join()
-    ordered = sorted(starts)
-    assert len(ordered) == 30
-    assert all(ordered[i + 10] - ordered[i] >= 1.0 - 1e-9 for i in range(len(ordered) - 10))
+
+    ordered = sorted(entries)
+    assert len(ordered) == 24
+    gaps = [b - a for a, b in itertools.pairwise(ordered)]
+    assert min(gaps) >= interval
+    # No one-second window holds more than `rate` request starts.
+    limit = int(rate)
+    assert all(ordered[i + limit] - ordered[i] >= 1.0 for i in range(len(ordered) - limit))
+
+
+def test_environment_proxy_cannot_bypass_the_limiter(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example.invalid:3128")
+    monkeypatch.setenv("ALL_PROXY", "http://proxy.example.invalid:3128")
+    calls = 0
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        nonlocal calls
+        calls += 1
+        return httpx2.Response(200)
+
+    clock = FakeClock()
+    with make_client(httpx2.MockTransport(handler), clock, rps=10.0) as client:
+        client.get(URL)
+        client.get(URL)
+    assert calls == 2
+    assert clock.sleeps == [pytest.approx(0.1)]

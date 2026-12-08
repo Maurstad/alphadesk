@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+import errno
 import hashlib
+import os
+import secrets
+import stat
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -148,3 +153,178 @@ def test_symlinked_root_is_resolved_once_and_allowed(tmp_path: Path) -> None:
     record = store.save(DataSource.SEC_EDGAR, PAYLOAD, fetched_at=FETCHED, extension="json")
     assert (real / record.relative_path).read_bytes() == PAYLOAD
     assert store.read(record) == PAYLOAD
+
+
+# --- Descriptor-relative safety: path swaps and races (simulated in-process) ---
+
+DIGEST = hashlib.sha256(PAYLOAD).hexdigest()
+
+
+def _swap_for_link(directory: Path, outside: Path) -> Path:
+    """Move `directory` aside and put a symlink to `outside` in its place."""
+    moved = directory.with_name(directory.name + "-moved")
+    directory.rename(moved)
+    directory.symlink_to(outside, target_is_directory=True)
+    return moved
+
+
+def test_component_swapped_for_link_during_walk_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, outside = tmp_path / "root", tmp_path / "outside"
+    (root / "sec_edgar" / "2000").mkdir(parents=True)
+    outside.mkdir()
+    store = RawStore(root)  # platform check runs before os.open is patched
+    real_open = os.open
+
+    def racing_open(path: Any, flags: int, *args: Any, **kwargs: Any) -> int:
+        if path == "2000" and not (root / "sec_edgar" / "2000").is_symlink():
+            _swap_for_link(root / "sec_edgar" / "2000", outside)
+        return real_open(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(os, "open", racing_open)
+    with pytest.raises(RawStoreError, match="symbolic"):
+        store.save(DataSource.SEC_EDGAR, PAYLOAD, fetched_at=FETCHED, extension="json")
+    assert list(outside.rglob("*")) == []
+
+
+def test_day_directory_swapped_after_open_keeps_write_inside_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, outside = tmp_path / "root", tmp_path / "outside"
+    outside.mkdir()
+    day = root / "sec_edgar" / "2000" / "01" / "03"
+    store = RawStore(root)
+    real_open = os.open
+    moved: list[Path] = []
+
+    def racing_open(path: Any, flags: int, *args: Any, **kwargs: Any) -> int:
+        if isinstance(path, str) and path.startswith(".tmp-") and not moved:
+            moved.append(_swap_for_link(day, outside))
+        return real_open(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(os, "open", racing_open)
+    store.save(DataSource.SEC_EDGAR, PAYLOAD, fetched_at=FETCHED, extension="json")
+    assert list(outside.rglob("*")) == []
+    assert [p.name for p in moved[0].iterdir()] == [f"{DIGEST}.json"]
+    assert (moved[0] / f"{DIGEST}.json").read_bytes() == PAYLOAD
+
+
+def test_link_planted_at_final_name_before_rename_is_replaced_not_followed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "root"
+    victim = tmp_path / "victim.txt"
+    victim.write_bytes(b"do not touch")
+    store = RawStore(root)
+    real_rename = os.rename
+
+    def racing_rename(src: Any, dst: Any, *args: Any, **kwargs: Any) -> None:
+        planted = root / "sec_edgar" / "2000" / "01" / "03" / str(dst)
+        planted.symlink_to(victim)
+        real_rename(src, dst, *args, **kwargs)
+
+    monkeypatch.setattr(os, "rename", racing_rename)
+    record = store.save(DataSource.SEC_EDGAR, PAYLOAD, fetched_at=FETCHED, extension="json")
+    final = root / record.relative_path
+    assert victim.read_bytes() == b"do not touch"
+    assert not final.is_symlink()
+    assert final.read_bytes() == PAYLOAD
+
+
+def test_link_at_temporary_name_is_not_followed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "root"
+    victim = tmp_path / "victim.txt"
+    victim.write_bytes(b"do not touch")
+    day = root / "sec_edgar" / "2000" / "01" / "03"
+    day.mkdir(parents=True)
+    monkeypatch.setattr(secrets, "token_hex", lambda _n: "fixed")
+    (day / ".tmp-fixed").symlink_to(victim)
+    with pytest.raises(RawStoreError, match="temporary"):
+        RawStore(root).save(DataSource.SEC_EDGAR, PAYLOAD, fetched_at=FETCHED, extension="json")
+    assert victim.read_bytes() == b"do not touch"
+    assert (day / ".tmp-fixed").is_symlink()
+
+
+def test_failed_write_leaves_no_temporary_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "root"
+    store = RawStore(root)
+
+    def failing_rename(*_args: Any, **_kwargs: Any) -> None:
+        raise OSError(errno.EIO, "simulated failure")
+
+    monkeypatch.setattr(os, "rename", failing_rename)
+    with pytest.raises(OSError, match="simulated"):
+        store.save(DataSource.SEC_EDGAR, PAYLOAD, fetched_at=FETCHED, extension="json")
+    assert [p for p in root.rglob("*") if p.is_file()] == []
+
+
+def test_read_refuses_directory_swapped_for_link(tmp_path: Path) -> None:
+    root, outside = tmp_path / "root", tmp_path / "outside"
+    store = RawStore(root)
+    record = store.save(DataSource.SEC_EDGAR, PAYLOAD, fetched_at=FETCHED, extension="json")
+    outside.mkdir()
+    (outside / f"{DIGEST}.json").write_bytes(PAYLOAD)  # same bytes: only the link check helps
+    _swap_for_link(root / "sec_edgar" / "2000" / "01" / "03", outside)
+    with pytest.raises(RawStoreError, match="symbolic"):
+        store.read(record)
+
+
+def test_root_swapped_for_link_after_start_is_refused(tmp_path: Path) -> None:
+    root, outside = tmp_path / "root", tmp_path / "outside"
+    root.mkdir()
+    outside.mkdir()
+    store = RawStore(root)
+    _swap_for_link(root, outside)
+    with pytest.raises(RawStoreError, match="root"):
+        store.save(DataSource.SEC_EDGAR, PAYLOAD, fetched_at=FETCHED, extension="json")
+    assert list(outside.rglob("*")) == []
+
+
+def test_regular_file_where_directory_belongs_is_refused(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    root.mkdir()
+    (root / "sec_edgar").write_bytes(b"not a directory")
+    with pytest.raises(RawStoreError):
+        RawStore(root).save(DataSource.SEC_EDGAR, PAYLOAD, fetched_at=FETCHED, extension="json")
+
+
+def test_directory_at_payload_name_is_refused(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    (root / "sec_edgar" / "2000" / "01" / "03" / f"{DIGEST}.json").mkdir(parents=True)
+    with pytest.raises(RawStoreError, match="regular file"):
+        RawStore(root).save(DataSource.SEC_EDGAR, PAYLOAD, fetched_at=FETCHED, extension="json")
+
+
+def test_existing_file_with_wrong_content_is_refused(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    day = root / "sec_edgar" / "2000" / "01" / "03"
+    day.mkdir(parents=True)
+    (day / f"{DIGEST}.json").write_bytes(b"tampered")
+    with pytest.raises(RawStoreError, match="does not match"):
+        RawStore(root).save(DataSource.SEC_EDGAR, PAYLOAD, fetched_at=FETCHED, extension="json")
+
+
+def test_new_files_and_directories_are_private(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    record = RawStore(root).save(
+        DataSource.SEC_EDGAR, PAYLOAD, fetched_at=FETCHED, extension="json"
+    )
+    assert stat.S_IMODE((root / record.relative_path).stat().st_mode) == 0o600
+    assert stat.S_IMODE((root / "sec_edgar").stat().st_mode) & 0o077 == 0
+
+
+@pytest.mark.parametrize("missing", ["dir_fd", "O_NOFOLLOW", "O_DIRECTORY"])
+def test_fails_closed_without_descriptor_relative_support(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, missing: str
+) -> None:
+    if missing == "dir_fd":
+        monkeypatch.setattr(os, "supports_dir_fd", set())
+    else:
+        monkeypatch.delattr(os, missing)
+    with pytest.raises(RawStoreError, match="cannot guarantee path safety"):
+        RawStore(tmp_path)

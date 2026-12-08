@@ -1,9 +1,15 @@
 """Blocks real network access in tests.
 
-Covered: TCP and UDP over IPv4/IPv6 (`connect`, `connect_ex`, `sendto`, `sendmsg`),
-`socket.create_connection`, and every name-service lookup in the `socket` module
-(`getaddrinfo`, `gethostbyname`, `gethostbyname_ex`, `gethostbyaddr`, `getnameinfo`,
-`getfqdn`). Each raises `NetworkAccessError`.
+Covered: every outbound method of `socket.socket` on IPv4/IPv6 sockets (`connect`,
+`connect_ex`, `send`, `sendall`, `sendto`, `sendmsg`, `sendfile`), which also covers
+`ssl.SSLSocket` and asyncio (both call these methods), `socket.create_connection`, and
+every name-service lookup in the `socket` module (`getaddrinfo`, `gethostbyname`,
+`gethostbyname_ex`, `gethostbyaddr`, `getnameinfo`, `getfqdn`). Each raises
+`NetworkAccessError`. A test asserts that no other public `send*`/`connect*` method
+exists, so a new one in a future Python version fails the suite until it is guarded.
+
+Not covered (limitations): code that calls the C base class `_socket.socket` directly,
+`ctypes`, or a subprocess (for example `curl`). The application code does none of these.
 
 Unix-domain sockets stay allowed: they are local IPC (used by the test client's
 event loop and by `socketpair`) and cannot leave the machine. HTTP tests use
@@ -24,6 +30,9 @@ class NetworkAccessError(RuntimeError):
 
 
 _INET_FAMILIES = frozenset({socket.AF_INET, socket.AF_INET6})
+GUARDED_METHODS = ("connect", "connect_ex", "send", "sendall", "sendto", "sendmsg", "sendfile")
+# Only for AF_ALG (Linux kernel crypto), which never leaves the machine.
+LOCAL_ONLY_METHODS = ("sendmsg_afalg",)
 _LOOKUPS = (
     "getaddrinfo",
     "gethostbyname",
@@ -48,7 +57,7 @@ def _guarded(original: Callable[..., Any]) -> Callable[..., Any]:
 
 
 def install(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in ("connect", "connect_ex", "sendto", "sendmsg"):
+    for name in GUARDED_METHODS:
         monkeypatch.setattr(socket.socket, name, _guarded(getattr(socket.socket, name)))
     monkeypatch.setattr(socket, "create_connection", _refuse)
     for name in _LOOKUPS:

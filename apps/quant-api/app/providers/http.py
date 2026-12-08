@@ -10,8 +10,17 @@ honoured when it asks for a longer wait (capped at five minutes). Any other 4xx 
 once: 403 from SEC usually means a missing or rejected User-Agent and must not be
 hammered. After `max_attempts` failures the request raises `ProviderRequestError`.
 
-Threads: a client may be shared between threads. The rate limiter reserves each
-request's start time under a lock, so the configured rate holds across threads.
+Rate limit and threads: the limit is enforced in the transport layer, at the moment a
+request is handed to the network. One lock is held while waiting for the slot and for the
+whole transport call, and the next slot starts `1 / rate` after that call has returned.
+So at most one request of a client is in flight, and the gap between two request starts
+is never shorter than `1 / rate`, however threads are scheduled (a thread paused inside the
+call only delays the next request). A client may be shared between threads. The limit is
+per client and per process; use one client per source.
+
+Proxies: environment proxy settings are ignored (`trust_env=False`), so every request goes
+through the rate-limited transport. A proxy, if one is ever needed, must be configured
+explicitly in a later change.
 """
 
 from __future__ import annotations
@@ -22,12 +31,14 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
+from typing import TypeVar
 
 import httpx2
 
 from app.models.market import DataSource
 
 TOO_MANY_REQUESTS = 429
+_T = TypeVar("_T")
 MAX_RETRY_AFTER_SECONDS = 300.0
 
 
@@ -45,10 +56,11 @@ def _is_retryable(status: int) -> bool:
 
 
 class RateLimiter:
-    """Spaces calls so that consecutive starts are at least `1 / max_per_second` apart.
+    """Serializes actions so that consecutive starts are at least `1 / max_per_second` apart.
 
-    Thread-safe: each caller reserves the next free start time under a lock and then
-    sleeps outside it, so concurrent callers queue up instead of sharing a slot.
+    `run(action)` holds one lock while it waits for the next slot and while `action` runs.
+    The next slot opens `1 / max_per_second` after `action` has returned (or raised), so
+    the start of one action and the start of the next are always at least that far apart.
     `clock` and `sleep` are injectable so tests run without waiting.
     """
 
@@ -67,15 +79,31 @@ class RateLimiter:
         self._next_allowed: float | None = None
         self._lock = threading.Lock()
 
-    def acquire(self) -> float:
-        """Wait for this caller's slot; returns the reserved start time (clock units)."""
+    def run(self, action: Callable[[], _T]) -> _T:
+        """Wait for the next slot, then run `action` while still holding the lock."""
         with self._lock:
             now = self._clock()
-            start = now if self._next_allowed is None else max(now, self._next_allowed)
-            self._next_allowed = start + self._interval
-        if start > now:
-            self._sleep(start - now)
-        return start
+            while self._next_allowed is not None and now < self._next_allowed:
+                self._sleep(self._next_allowed - now)
+                now = self._clock()
+            try:
+                return action()
+            finally:
+                self._next_allowed = self._clock() + self._interval
+
+
+class RateLimitedTransport(httpx2.BaseTransport):
+    """Hands each request to `inner` only through the rate limiter."""
+
+    def __init__(self, inner: httpx2.BaseTransport, limiter: RateLimiter) -> None:
+        self._inner = inner
+        self._limiter = limiter
+
+    def handle_request(self, request: httpx2.Request) -> httpx2.Response:
+        return self._limiter.run(lambda: self._inner.handle_request(request))
+
+    def close(self) -> None:
+        self._inner.close()
 
 
 @dataclass(frozen=True)
@@ -145,8 +173,9 @@ class SourceHttpClient:
         self._client = httpx2.Client(
             headers={"User-Agent": user_agent.strip(), "Accept-Encoding": "gzip, deflate"},
             timeout=timeout_seconds,
-            transport=transport,
+            transport=RateLimitedTransport(transport or httpx2.HTTPTransport(), self._limiter),
             follow_redirects=False,
+            trust_env=False,
         )
 
     def __enter__(self) -> SourceHttpClient:
@@ -161,7 +190,6 @@ class SourceHttpClient:
     def get(self, url: str, *, params: Mapping[str, str] | None = None) -> httpx2.Response:
         """GET `url`; returns the first 2xx response or raises `ProviderRequestError`."""
         for attempt in range(1, self._retry.max_attempts + 1):
-            self._limiter.acquire()
             retry_after: float | None = None
             try:
                 response = self._client.get(url, params=params)
